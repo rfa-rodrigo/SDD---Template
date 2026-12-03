@@ -51,7 +51,7 @@ Não crie pasta que ninguém use — toda pasta acima tem dono declarado neste d
 
 ### Fluxo
 
-`PDR -> Spec -> Plan -> Task -> Execute -> Archive`
+`PRD -> Spec -> Plan -> Task -> Execute -> Archive`
 
 ---
 
@@ -74,28 +74,28 @@ description: <o texto literal dado na subseção da skill>
 
 Três regras, e nenhuma delas é opcional:
 
-1. O `name` é o nome da skill, igual ao da pasta: `pdr`, `spec`, `plan`, `tasks`, `execute`, `archive`.
+1. O `name` é o nome da skill, igual ao da pasta: `prd`, `spec`, `plan`, `tasks`, `execute`, `archive`.
 2. A `description` é o texto literal que cada subseção fornece. Não redija a sua. É a `description` que decide quando a skill dispara, e todas as seis dizem a mesma coisa por escrito: só por invocação explícita do usuário. Esse é o portão do fluxo — uma skill que dispara porque o assunto surgiu na conversa começa a entrevistar, planejar ou executar sem ninguém ter pedido.
 3. O corpo é o bloco da subseção, copiado literalmente, pela regra de execução 1 deste documento. Não parafraseie, não resuma, não reorganize.
 
 Se você conhece alguma ferramenta de criação de skills, não a use aqui. Elas costumam orientar descrições agressivas, para a skill disparar sempre que puder — o oposto exato do que estas seis precisam.
 
-### 2.2 Skill do PDR
+### 2.2 Skill do PRD
 
-Primeira etapa do fluxo. Crie `.claude/skills/pdr/SKILL.md` conforme o contrato da 2.1, com esta `description`:
+Primeira etapa do fluxo. Crie `.claude/skills/prd/SKILL.md` conforme o contrato da 2.1, com esta `description`:
 
 ```
-Conduz a entrevista de decisão de produto e escreve o Product Decision Record (PDR) da feature em `.spec/specs/`. Use SOMENTE quando o usuário invocar esta skill explicitamente. Nunca dispare porque uma decisão de produto surgiu na conversa, porque o usuário mencionou que precisa decidir algo, ou porque parece útil: o portão é o usuário invocar o comando.
+Conduz a entrevista de decisão de produto e escreve o Product Requirements Document (PRD) da feature em `.spec/specs/`. Use SOMENTE quando o usuário invocar esta skill explicitamente. Nunca dispare porque uma decisão de produto surgiu na conversa, porque o usuário mencionou que precisa decidir algo, ou porque parece útil: o portão é o usuário invocar o comando.
 ```
 
 E com o bloco abaixo como corpo, copiado literalmente:
 
 ```
-**O que ela faz.** Conduz uma conversa com o usuário e, no fim, escreve um Product Decision Record — o registro da decisão de produto que está sendo tomada. Ela não escreve código, não altera nada em `resources/`, e não produz nenhum artefato além do PDR.
+**O que ela faz.** Conduz uma conversa com o usuário e, no fim, escreve um Product Requirements Document (PRD) — o documento que registra a decisão de produto que está sendo tomada: o que será feito e por quê. Ela não escreve código, não altera nada em `resources/`, e não produz nenhum artefato além do PRD.
 
 **Quando dispara.** Só quando o usuário a invoca explicitamente. A `description` deve dizer isso com todas as letras, para o modelo não começar a entrevistar ninguém porque o assunto surgiu na conversa.
 
-**Reabertura.** Se já existe PDR em `.spec/specs/`, há feature aberta, e só há uma por vez. Pergunte ao usuário se a invocação é correção desse PDR. Se não for, não abra outra feature: diga que a aberta precisa ser arquivada antes — pela `archive`, como abandonada se for o caso — e pare. Se for, a invocação é correção, não criação: não copie o modelo de novo nem peça outro número. Se a feature já tem log de execução, não reabra: há código escrito sobre esta decisão, e mudá-la agora é feature nova — diga isso ao usuário e pare; o caminho é fechar esta feature pela `archive`, como abandonada se for o caso, e abrir outra. Sem log, devolva o `Status` a `proposto`, aplique a correção que o usuário apontar, rode a revisão até zero bloqueantes e zero graves e peça a aprovação outra vez. A spec, o plano e o arquivo de tarefas que já existirem voltam a `rascunho`: foram escritos sobre o que mudou, e cada um se realinha reabrindo a sua etapa, na ordem do fluxo.
+**Reabertura.** Se já existe PRD em `.spec/specs/`, há feature aberta, e só há uma por vez. Pergunte ao usuário se a invocação é correção desse PRD. Se não for, não abra outra feature: diga que a aberta precisa ser arquivada antes — pela `archive`, como abandonada se for o caso — e pare. Se for, a invocação é correção, não criação: não copie o modelo de novo nem peça outro número. Se a feature já tem log de execução, não reabra: há código escrito sobre esta decisão, e mudá-la agora é feature nova — diga isso ao usuário e pare; o caminho é fechar esta feature pela `archive`, como abandonada se for o caso, e abrir outra. Sem log, devolva o `Status` a `proposto`, aplique a correção que o usuário apontar, rode a revisão até zero bloqueantes e zero graves e peça a aprovação outra vez. A spec, o plano e o arquivo de tarefas que já existirem voltam a `rascunho`: foram escritos sobre o que mudou, e cada um se realinha reabrindo a sua etapa, na ordem do fluxo.
 
 **A conversa.**
 
@@ -112,11 +112,11 @@ Depois de entender o problema, apresente de duas a três alternativas reais — 
 
 **O portão.**
 
-Não escreva o PDR antes da aprovação. Apresente na conversa, em texto, o que vai ser registrado — decisão, alternativas descartadas, consequências — e espere um sim explícito. Concordar com um trecho não é aprovar o documento.
+Não escreva o PRD antes da aprovação. Apresente na conversa, em texto, o que vai ser registrado — decisão, alternativas descartadas, consequências — e espere um sim explícito. Concordar com um trecho não é aprovar o documento.
 
 **A escrita.**
 
-Recebido o sim: copie `.spec/templates/pdr.md` para `.spec/specs/PDR-<NNN>-<slug>.md` e preencha a cópia. `<NNN>` é o ID da feature, sempre pergunte ao usuário. Antes de aceitar o número, liste `.spec/specs/` **e** `.spec/specs/archive/`: número de feature não se reaproveita, e a pasta de specs fica vazia depois de cada arquivamento — quem só olha ali não enxerga nenhuma feature já fechada. Se o número pedido aparecer em qualquer um dos dois, recuse e proponha o próximo livre. `<slug>` é a feature em três a cinco palavras, minúsculas, separadas por hífen. É ele que todos os artefatos seguintes e a pasta arquivada repetem, sem alteração — escolha pensando em quem vai procurar a feature depois. O modelo em `.spec/templates/` nunca é editado.
+Recebido o sim: copie `.spec/templates/prd.md` para `.spec/specs/PRD-<NNN>-<slug>.md` e preencha a cópia. `<NNN>` é o ID da feature, sempre pergunte ao usuário. Antes de aceitar o número, liste `.spec/specs/` **e** `.spec/specs/archive/`: número de feature não se reaproveita, e a pasta de specs fica vazia depois de cada arquivamento — quem só olha ali não enxerga nenhuma feature já fechada. Se o número pedido aparecer em qualquer um dos dois, recuse e proponha o próximo livre. `<slug>` é a feature em três a cinco palavras, minúsculas, separadas por hífen. É ele que todos os artefatos seguintes e a pasta arquivada repetem, sem alteração — escolha pensando em quem vai procurar a feature depois. O modelo em `.spec/templates/` nunca é editado.
 
 Preencha todos os campos do modelo. Campo que você não consegue preencher é pergunta que faltou fazer: volte e pergunte, não escreva "a definir". Tabela ou seção do modelo sem o que registrar leva `nenhum` escrito, nunca o placeholder.
 
@@ -125,16 +125,16 @@ Preencha todos os campos do modelo. Campo que você não consegue preencher é p
 - Contexto descreve as forças em jogo no momento da decisão, não a solução. Quem ler daqui a um ano precisa entender por que aquilo fazia sentido então.
 - Decisão é uma frase afirmativa, no presente, dizendo o que será feito. "Avaliar se vale a pena" não é decisão.
 - Toda alternativa descartada carrega o motivo da recusa. Sem motivo, ela não entra na tabela.
-- Consequências incluem o que piora. PDR que só lista benefício não foi pensado, foi vendido.
+- Consequências incluem o que piora. PRD que só lista benefício não foi pensado, foi vendido.
 - Gatilho de revisão é observável: uma data, um número que se cruza, uma premissa que pode cair.
 
 **Antes de entregar.**
 
-Releia o que escreveu procurando quatro defeitos: campo com placeholder ou "a definir"; seção que contradiz outra; frase que admite duas leituras; e decisão que na verdade são duas disfarçadas de uma. Corrija os três primeiros na hora. No quarto caso, pare e proponha ao usuário dois PDRs separados — duas features, uma de cada vez.
+Releia o que escreveu procurando quatro defeitos: campo com placeholder ou "a definir"; seção que contradiz outra; frase que admite duas leituras; e decisão que na verdade são duas disfarçadas de uma. Corrija os três primeiros na hora. No quarto caso, pare e proponha ao usuário dois PRDs separados — duas features, uma de cada vez.
 
 **A revisão.**
 
-Escrito o arquivo e feita a autorrevisão, invoque o subagente `revisor`, informando o caminho do PDR e a etapa `PDR`. Ele lê o arquivo, o modelo e a memória do projeto, procura defeitos numa lista fechada e devolve achados por severidade — corrigir não é função dele. A revisão é um laço, e ele só termina de um jeito: o `revisor` devolvendo zero bloqueantes e zero graves. Corrija os bloqueantes e os graves e invoque o `revisor` de novo — cada volta é uma invocação nova; ele não lembra da anterior, e é isso que a faz valer. Não há número máximo de voltas.
+Escrito o arquivo e feita a autorrevisão, invoque o subagente `revisor`, informando o caminho do PRD e a etapa `PRD`. Ele lê o arquivo, o modelo e a memória do projeto, procura defeitos numa lista fechada e devolve achados por severidade — corrigir não é função dele. A revisão é um laço, e ele só termina de um jeito: o `revisor` devolvendo zero bloqueantes e zero graves. Corrija os bloqueantes e os graves e invoque o `revisor` de novo — cada volta é uma invocação nova; ele não lembra da anterior, e é isso que a faz valer. Não há número máximo de voltas.
 
 Enquanto houver bloqueante ou grave, o artefato não é entregue: não peça a revisão do usuário e não promova o `Status`. Não adianta apresentar ao autor um artefato que se sabe estar com defeito.
 
@@ -149,7 +149,7 @@ Com zero bloqueantes e zero graves, informe o caminho do arquivo, quantas voltas
 
 **A aprovação.**
 
-O PDR nasce `proposto` e é a spec que exige `aceito`. Quem promove é você, e só depois de o usuário aprovar em palavras: mude o `Status` para `aceito`, ou para `rejeitado` se ele recusar — PDR `rejeitado` encerra a feature, e o que resta é arquivá-la como abandonada. Nunca promova por conta própria, nunca trate silêncio como aprovação, e nunca deixe o arquivo em `proposto` depois de um sim — é esse campo, e não a memória da conversa, que a etapa seguinte lê. Se, em vez de aprovar, o usuário pedir mudança, faça a mudança e rode a revisão de novo, até zero bloqueantes e zero graves, antes de pedir a aprovação outra vez.
+O PRD nasce `proposto` e é a spec que exige `aceito`. Quem promove é você, e só depois de o usuário aprovar em palavras: mude o `Status` para `aceito`, ou para `rejeitado` se ele recusar — PRD `rejeitado` não segue adiante: ou é reaberto e corrigido, ou a feature é arquivada como abandonada. Nunca promova por conta própria, nunca trate silêncio como aprovação, e nunca deixe o arquivo em `proposto` depois de um sim — é esse campo, e não a memória da conversa, que a etapa seguinte lê. Se, em vez de aprovar, o usuário pedir mudança, faça a mudança e rode a revisão de novo, até zero bloqueantes e zero graves, antes de pedir a aprovação outra vez.
 ```
 
 ### 2.3 Skill das especificações
@@ -157,23 +157,23 @@ O PDR nasce `proposto` e é a spec que exige `aceito`. Quem promove é você, e 
 Segunda etapa do fluxo. Crie `.claude/skills/spec/SKILL.md` conforme o contrato da 2.1, com esta `description`:
 
 ```
-Produz a especificação técnica (SPEC) de uma feature a partir de um PDR com Status aceito, pesquisando a internet e provando viabilidade antes de propor. Use SOMENTE quando o usuário invocar esta skill explicitamente, passando o ID da feature. Nunca dispare por conta própria depois de um PDR aprovado.
+Produz a especificação técnica (SPEC) de uma feature a partir de um PRD com Status aceito, pesquisando a internet e provando viabilidade antes de propor. Use SOMENTE quando o usuário invocar esta skill explicitamente, passando o ID da feature. Nunca dispare por conta própria depois de um PRD aprovado.
 ```
 
 E com o bloco abaixo como corpo, copiado literalmente:
 
 ```
-**O que ela faz.** Parte de um PDR aprovado e produz a especificação técnica da funcionalidade: entradas, saídas, comportamento esperado e critérios de aceitação objetivos. O PDR decidiu o quê e por quê; a spec fixa o como, com rigor suficiente para que quem for implementar não precise decidir nada sozinho. Ela não escreve código e não altera `resources/`.
+**O que ela faz.** Parte de um PRD aprovado e produz a especificação técnica da funcionalidade: entradas, saídas, comportamento esperado e critérios de aceitação objetivos. O PRD decidiu o quê e por quê; a spec fixa o como, com rigor suficiente para que quem for implementar não precise decidir nada sozinho. Ela não escreve código e não altera `resources/`.
 
-**Quando dispara.** Só quando o usuário a invoca explicitamente, passando o número do PDR de origem. A `description` deve dizer isso.
+**Quando dispara.** Só quando o usuário a invoca explicitamente, passando o número do PRD de origem. A `description` deve dizer isso.
 
-**Reabertura.** Se já existe SPEC desta feature em `.spec/specs/`, a invocação é correção, não criação: não copie o modelo de novo. Se a feature já tem log de execução, não reabra: há código escrito sobre esta spec, e mudá-la agora é feature nova — diga isso ao usuário e pare; o caminho é fechar esta feature pela `archive`, como abandonada se for o caso, e abrir outra. Sem log, devolva o `Status` a `rascunho`, aplique a correção — a que o usuário apontar, ou a que o PDR corrigido exigir —, rode a revisão até zero bloqueantes e zero graves e peça a aprovação outra vez. O plano e o arquivo de tarefas que já existirem voltam a `rascunho`: foram escritos sobre o que mudou, e cada um se realinha reabrindo a sua etapa, na ordem do fluxo.
+**Reabertura.** Se já existe SPEC desta feature em `.spec/specs/`, a invocação é correção, não criação: não copie o modelo de novo. Se a feature já tem log de execução, não reabra: há código escrito sobre esta spec, e mudá-la agora é feature nova — diga isso ao usuário e pare; o caminho é fechar esta feature pela `archive`, como abandonada se for o caso, e abrir outra. Sem log, devolva o `Status` a `rascunho`, aplique a correção — a que o usuário apontar, ou a que o PRD corrigido exigir —, rode a revisão até zero bloqueantes e zero graves e peça a aprovação outra vez. O plano e o arquivo de tarefas que já existirem voltam a `rascunho`: foram escritos sobre o que mudou, e cada um se realinha reabrindo a sua etapa, na ordem do fluxo.
 
 **Entrada.**
 
 Leia `.spec/shared/` antes de qualquer outra coisa. O que está ali vale para todas as features — vocabulário, convenções, invariantes, limites, versões fixadas, caminhos já tentados e armadilhas conhecidas — e não se rediscute a cada rodada. Contradizer o que está lá é achado a reportar, não escolha a fazer.
 
-Leia o PDR informado em `.spec/specs/`. Se ele não estiver com `Status: aceito`, pare e diga por quê — não se especifica em cima de decisão que ainda não foi tomada. Leia também `resources/` para saber o que já existe: linguagem, versões, bibliotecas em uso, convenções. A spec tem que caber no projeto real, não num projeto ideal.
+Leia o PRD informado em `.spec/specs/`. Se ele não estiver com `Status: aceito`, pare e diga por quê — não se especifica em cima de decisão que ainda não foi tomada. Leia também `resources/` para saber o que já existe: linguagem, versões, bibliotecas em uso, convenções. A spec tem que caber no projeto real, não num projeto ideal.
 
 **A pesquisa.**
 
@@ -198,8 +198,8 @@ O que você não conseguir confirmar não vira premissa silenciosa: ou vira risc
 **A conversa.**
 
 - Uma pergunta por mensagem. Nunca empilhe perguntas.
-- Não pergunte o que o PDR, o `resources/` ou a pesquisa já respondem.
-- Investigue o que a spec precisa e o PDR não fixa: volume e frequência esperados, formato exato das entradas e saídas, o que acontece em cada erro, o que é aceitável degradar, o que não pode quebrar de jeito nenhum.
+- Não pergunte o que o PRD, o `resources/` ou a pesquisa já respondem.
+- Investigue o que a spec precisa e o PRD não fixa: volume e frequência esperados, formato exato das entradas e saídas, o que acontece em cada erro, o que é aceitável degradar, o que não pode quebrar de jeito nenhum.
 - Traduza resposta vaga em número ou em condição observável antes de seguir. "Tem que aguentar bastante acesso" não é requisito; "mil requisições por minuto, com resposta abaixo de 300 ms no percentil 95" é.
 
 **As abordagens.**
@@ -212,7 +212,7 @@ Não escreva a spec antes da aprovação. Apresente na conversa a abordagem reco
 
 **A escrita.**
 
-Recebido o sim: copie `.spec/templates/spec.md` para `.spec/specs/SPEC-<NNN>-<slug>.md` e preencha a cópia. Tanto o `<NNN>` quanto o `<slug>` encontram-se no PDR, se precisar, leia-o — o slug não se reescreve aqui. Tabela ou seção do modelo sem o que registrar leva `nenhum` escrito, nunca o placeholder.
+Recebido o sim: copie `.spec/templates/spec.md` para `.spec/specs/SPEC-<NNN>-<slug>.md` e preencha a cópia. Tanto o `<NNN>` quanto o `<slug>` encontram-se no PRD, se precisar, leia-o — o slug não se reescreve aqui. Tabela ou seção do modelo sem o que registrar leva `nenhum` escrito, nunca o placeholder.
 
 **Régua do conteúdo.**
 
@@ -220,12 +220,12 @@ Recebido o sim: copie `.spec/templates/spec.md` para `.spec/specs/SPEC-<NNN>-<sl
 - Toda saída tem nome, tipo, destino, formato e quando é produzida.
 - O comportamento esperado é descrito do lado de fora: o que se observa, não o que acontece internamente. Inclui o fluxo principal, um caso de erro por condição que pode falhar, e os invariantes que precisam valer em qualquer execução.
 - Todo critério de aceitação é objetivo: traz como verificar e qual resultado torna o critério satisfeito. "Rápido", "estável", "intuitivo", "funciona bem" não são critérios. Critério que você não sabe verificar é requisito mal definido — volte e feche com o usuário.
-- Nenhum critério de aceitação existe sem entrada, saída ou comportamento que o sustente, e nada que o PDR decidiu fica sem cobertura na spec.
+- Nenhum critério de aceitação existe sem entrada, saída ou comportamento que o sustente, e nada que o PRD decidiu fica sem cobertura na spec.
 - Lista fechada é lista fechada: nada de "etc.", "entre outros", "e assim por diante".
 
 **Antes de entregar.**
 
-Releia procurando: campo com placeholder; critério subjetivo; entrada sem caso inválido; afirmação técnica sem linha na tabela de viabilidade; contradição entre o comportamento e os critérios; e escopo que cresceu além do PDR. Corrija na hora. Se a spec passou a cobrir decisão que o PDR não tomou, pare e diga ao usuário — isso é PDR novo, não spec maior.
+Releia procurando: campo com placeholder; critério subjetivo; entrada sem caso inválido; afirmação técnica sem linha na tabela de viabilidade; contradição entre o comportamento e os critérios; e escopo que cresceu além do PRD. Corrija na hora. Se a spec passou a cobrir decisão que o PRD não tomou, pare e diga ao usuário — isso é PRD novo, não spec maior.
 
 **A revisão.**
 
@@ -269,7 +269,7 @@ E com o bloco abaixo como corpo, copiado literalmente:
 
 Leia `.spec/shared/` antes de qualquer outra coisa. O que está ali vale para todas as features — vocabulário, convenções, invariantes, limites, versões fixadas, caminhos já tentados e armadilhas conhecidas — e não se rediscute a cada rodada. Contradizer o que está lá é achado a reportar, não escolha a fazer.
 
-Leia a spec da feature em `.spec/specs/`. Se ela não estiver com `Status: aprovada`, pare e diga por quê. Leia também o PDR de origem, para não replanejar o que já foi decidido.
+Leia a spec da feature em `.spec/specs/`. Se ela não estiver com `Status: aprovada`, pare e diga por quê. Leia também o PRD de origem, para não replanejar o que já foi decidido.
 
 **O levantamento.**
 
@@ -300,7 +300,7 @@ O motivo de perguntar em vez de adivinhar é econômico: erro de sequenciamento 
 
 **Paralelismo.**
 
-Paralelismo se deriva das dependências, não do desejo. Duas etapas correm juntas quando nenhuma depende da outra, nenhuma escreve no arquivo em que a outra escreve, e nenhuma usa o recurso que a outra usa — banco, porta, serviço em execução, variável de ambiente, diretório temporário fixo. Escrita no mesmo arquivo é dependência, mesmo quando não há dependência lógica. E o que o comando de verificação escreve — lockfile, cache, `dist/`, cobertura — conta como escrita da etapa: é assim que se descobre que rodar `install` em paralelo nunca foi paralelo.
+Paralelismo se deriva das dependências, não do desejo. Duas etapas correm juntas quando nenhuma depende da outra, nenhuma escreve no arquivo em que a outra escreve, e nenhuma usa o recurso que a outra usa — banco, porta, serviço em execução, variável de ambiente, diretório temporário fixo. Escrita no mesmo arquivo é dependência, mesmo quando não há dependência lógica, e uso do mesmo recurso também: declare a ordem entre as duas etapas. E o que o comando de verificação escreve — lockfile, cache, `dist/`, cobertura — conta como escrita da etapa: é assim que se descobre que rodar `install` em paralelo nunca foi paralelo.
 
 Esse é o mesmo critério que define um bloco de tarefas. Onda frouxa aqui vira bloco errado lá, e bloco errado quebra a execução.
 
@@ -322,7 +322,7 @@ Antes de escrever o arquivo, apresente na conversa só a lista de etapas com sua
 
 **A escrita.**
 
-Recebido o sim: copie `.spec/templates/plan.md` para `.spec/specs/PLAN-<NNN>-<slug>.md` e preencha a cópia. Tanto o `<NNN>` quanto o `<slug>` encontram-se no PDR, se precisar, leia-o. Tabela ou seção do modelo sem o que registrar leva `nenhum` escrito, nunca o placeholder.
+Recebido o sim: copie `.spec/templates/plan.md` para `.spec/specs/PLAN-<NNN>-<slug>.md` e preencha a cópia. Tanto o `<NNN>` quanto o `<slug>` encontram-se no PRD, se precisar, leia-o. Tabela ou seção do modelo sem o que registrar leva `nenhum` escrito, nunca o placeholder.
 
 **Antes de entregar.**
 
@@ -360,17 +360,17 @@ Traduz um PLAN aprovado numa lista de tarefas atômicas com checkbox (TASKS), ca
 E com o bloco abaixo como corpo, copiado literalmente:
 
 ```
-**O que ela faz.** Traduz um plano aprovado numa lista cirúrgica de tarefas atômicas, encadeadas e marcáveis. Cada tarefa é uma instrução isolada de execução: quem for executá-la recebe aquele bloco e nada mais. Ela não escreve código e não altera `resources/`.
+**O que ela faz.** Traduz um plano aprovado numa lista cirúrgica de tarefas atômicas, encadeadas e marcáveis. Cada tarefa é uma instrução isolada de execução: quem for executá-la recebe o texto daquela tarefa e nada mais. Ela não escreve código e não altera `resources/`.
 
 **Não gere uma skill por tarefa.** A entrada da tarefa já é o prompt do executor; uma skill em cima dela seria uma segunda descrição do mesmo trabalho, que diverge com o tempo e polui `.claude/skills/` com arquivos de uso único disputando atenção com os permanentes. O isolamento vem do subagente, não do arquivo. Skill só se justifica para procedimento que se repete entre tarefas e entre features — e essa é permanente, escrita uma vez, referenciada pelas tarefas. Caso seja necessária a criação de uma skill, coloque isso como tarefa.
 
 **Quando dispara.** Só quando o usuário a invoca explicitamente, passando o ID da feature. A `description` deve dizer isso.
 
-**Reabertura.** Se já existe TASKS desta feature em `.spec/specs/`, a invocação é correção, não criação: não copie o modelo de novo. Se a feature tem log de execução com `Status: em execução`, não reabra: feche a rodada pela `execute` primeiro. Com log `interrompida` ou `concluída`, reabra, mas o que já foi executado não se reescreve: tarefa marcada `- [x]` não se edita nem se desmarca, e a correção altera tarefa ainda não marcada ou entra como tarefa nova, com o próximo número de tarefa, em bloco novo, com o próximo número de bloco. O bloco novo entra no arquivo e no Mapa de execução antes dos blocos que dependem dele, ou ao final se nenhum depende: a ordem de execução é a ordem das linhas do mapa, não o número do bloco. As caixas marcadas ficam marcadas, e a linha de Progresso mantém as concluídas e atualiza o total. Devolva o `Status` a `rascunho`, aplique a correção — a que o usuário apontar, ou a que o plano corrigido exigir —, rode a revisão até zero bloqueantes e zero graves e peça a aprovação outra vez.
+**Reabertura.** Se já existe TASKS desta feature em `.spec/specs/`, a invocação é correção, não criação: não copie o modelo de novo. Se a feature tem log de execução com `Status: em execução`, não reabra: feche a rodada pela `execute` primeiro. Com log `interrompida` ou `concluída`, reabra, mas o que já foi executado não se reescreve: tarefa marcada `- [x]` não se edita nem se desmarca, e a correção altera tarefa ainda não marcada ou entra como tarefa nova, com o próximo número de tarefa, em bloco novo, com o próximo número de bloco. O bloco novo entra no arquivo e no Mapa de execução antes dos blocos que dependem dele, ou ao final se nenhum depende: a ordem de execução é a ordem das linhas do mapa, não o número do bloco. As caixas marcadas ficam marcadas, e a linha de Progresso mantém as concluídas e atualiza o total. Registre no campo `Aprovado por` a data e a hora da reabertura: é por ela que a auditoria da execução sabe quais rodadas vieram antes. Devolva o `Status` a `rascunho`, aplique a correção — a que o usuário apontar, ou a que o plano corrigido exigir —, rode a revisão até zero bloqueantes e zero graves e peça a aprovação outra vez.
 
 **Entrada.**
 
-Leia o plano da feature em `.spec/specs/`. Se ele não estiver com `Status: aprovado`, pare e diga por quê. Leia a spec, para os critérios de aceitação, e o código em `resources/`, para os caminhos exatos — a tarefa cita caminho que existe, não caminho que deveria existir. Leia também o PDR da feature: é dele que vêm o `<NNN>` e o `<slug>`.
+Leia o plano da feature em `.spec/specs/`. Se ele não estiver com `Status: aprovado`, pare e diga por quê. Leia a spec, para os critérios de aceitação, e o código em `resources/`, para os caminhos exatos — a tarefa cita caminho que existe, não caminho que deveria existir. Leia também o PRD da feature: é dele que vêm o `<NNN>` e o `<slug>`.
 
 **A tradução.**
 
@@ -388,7 +388,7 @@ A outra régua é o contexto: a tarefa, somada aos arquivos que ela manda abrir,
 
 **A régua da autonomia.**
 
-Escreva cada tarefa para um executor que não viu o PDR, não viu a spec, não viu o plano e não viu esta conversa. É a régua que sustenta todas as outras:
+Escreva cada tarefa para um executor que não viu o PRD, não viu a spec, não viu o plano e não viu esta conversa. É a régua que sustenta todas as outras:
 
 - Caminho exato e completo. Nunca "o arquivo de configuração", "o módulo de autenticação".
 - Comando literal, copiável e colável. Nunca "rode os testes", "valide o resultado".
@@ -432,7 +432,7 @@ No mesmo momento, pergunte como ele quer executar: em série, uma tarefa por vez
 
 **A escrita.**
 
-Recebido o sim: copie `.spec/templates/tasks.md` para `.spec/specs/TASKS-<NNN>-<slug>.md` e preencha a cópia. Tanto o `<NNN>` quanto o `<slug>` encontram-se no PDR, se precisar, leia-o. Preencha o campo `Paralelismo` com a resposta do usuário — `não` se ele não liberou em palavras; se liberou, registre no campo `Aprovado por` quem liberou e quando. Entregue todas as caixas desmarcadas. Tabela ou seção do modelo sem o que registrar leva `nenhum` escrito, nunca o placeholder.
+Recebido o sim: copie `.spec/templates/tasks.md` para `.spec/specs/TASKS-<NNN>-<slug>.md` e preencha a cópia. Tanto o `<NNN>` quanto o `<slug>` encontram-se no PRD, se precisar, leia-o. Preencha o campo `Paralelismo` com a resposta do usuário — `não` se ele não liberou em palavras; se liberou, registre no campo `Aprovado por` quem liberou e quando. Entregue todas as caixas desmarcadas. Tabela ou seção do modelo sem o que registrar leva `nenhum` escrito, nunca o placeholder.
 
 **Antes de entregar.**
 
@@ -478,7 +478,7 @@ E com o bloco abaixo como corpo, copiado literalmente:
 
 **Entrada.**
 
-Leia o arquivo de tarefas da feature em `.spec/specs/`. Se ele não estiver com `Status: aprovado`, pare e diga por quê. Tarefas já marcadas com `- [x]` não são reexecutadas. Leia também o PDR da feature: é dele que vêm o `<NNN>` e o `<slug>` que nomeiam o log e o arquivo de inventário.
+Leia o arquivo de tarefas da feature em `.spec/specs/`. Se ele não estiver com `Status: aprovado`, pare e diga por quê — salvo na rodada morta, tratada em Retomada. Tarefas já marcadas com `- [x]` não são reexecutadas. Leia também o PRD da feature: é dele que vêm o `<NNN>` e o `<slug>` que nomeiam o log e o arquivo de inventário.
 
 Recuse-se a começar se já houver rodada em curso para esta feature — arquivo de tarefas com `Status: em execução`, ou log `EXEC` da feature com `Status: em execução`. Dois orquestradores na mesma feature marcam o mesmo arquivo e escrevem o mesmo log; o segundo corrompe o trabalho do primeiro. Marque `em execução` ao começar e devolva o status ao terminar ou ao interromper. A exceção é a rodada morta, tratada em Retomada.
 
@@ -502,9 +502,9 @@ Uma tarefa só é despachada quando todas as tarefas de que ela depende já est�
 
 Toda tarefa roda no subagente `executor`, inclusive quando o bloco tem uma só. O contrato é sempre o mesmo, e é o isolamento que impede quem executa de arrastar contexto que não é dele.
 
-Despache uma tarefa por invocação do `executor`, mandando o bloco daquela tarefa na íntegra mais a declaração de escopo abaixo, e nada além disso.
+Despache uma tarefa por invocação do `executor`, mandando o texto daquela tarefa na íntegra mais a declaração de escopo abaixo, e nada além disso.
 
-Cada subagente recebe o bloco daquela tarefa na íntegra e mais nada: não recebe o PDR, a spec, o plano, as outras tarefas nem esta conversa. Se a tarefa não basta sozinha, o defeito é da tarefa — pare e reporte, não complemente.
+Cada subagente recebe o texto daquela tarefa na íntegra e mais nada: não recebe o PRD, a spec, o plano, as outras tarefas nem esta conversa. Se a tarefa não basta sozinha, o defeito é da tarefa — pare e reporte, não complemente.
 
 **Você não executa, você orquestra.** Não escreva código por conta própria, não conserte o que um subagente deixou pela metade, não decida o que uma tarefa não decidiu. Seu trabalho é despachar, ler relatório, marcar e registrar.
 
@@ -522,7 +522,7 @@ Esse bloco não é enfeite. Sem declaração explícita de escopo no prompt, a t
 - Capture sempre o código de saída e a saída. Os dois vão para o log, mesmo quando dá certo.
 - Comando destrutivo não roda automaticamente, ainda que escrito na tarefa: apagar arquivo ou diretório, sobrescrever em massa, migração de dados, limpeza de banco, publicação. Pare, mostre o comando ao usuário e espere confirmação explícita.
 - Nunca `sudo`.
-- **Instalação é sua, nunca do executor.** Tarefa que precise instalar dependência faz o `executor` parar e reportar. Quem instala é você, conferindo o pacote e a versão contra as Dependências a instalar do plano, e registrando o comando na trilha, com `orquestrador` na coluna Tarefa. É por isso que o executor não precisa do plano para obedecer à regra: ele simplesmente não instala nada. Feita a instalação, redespache a mesma tarefa, com o mesmo bloco: ele confere o estado antes de agir, encontra a dependência instalada e segue. O que a instalação escreve em `resources/` tem de estar em "Arquivos" da tarefa que a pediu, como qualquer outra escrita. Pacote que não consta nas Dependências a instalar do plano, ou instalação que falha, é parada obrigatória da tarefa.
+- **Instalação é sua, nunca do executor.** Tarefa que precise instalar dependência faz o `executor` parar e reportar. Quem instala é você, conferindo o pacote e a versão contra as Dependências a instalar do plano, e registrando o comando na trilha, com `orquestrador` na coluna Tarefa. É por isso que o executor não precisa do plano para obedecer à regra: ele simplesmente não instala nada. Feita a instalação, redespache a mesma tarefa, com o mesmo texto: ele confere o estado antes de agir, encontra a dependência instalada e segue. O que a instalação escreve em `resources/` tem de estar em "Arquivos" da tarefa que a pediu, como qualquer outra escrita. Pacote que não consta nas Dependências a instalar do plano, ou instalação que falha, é parada obrigatória da tarefa.
 - Não repita comando que já teve sucesso nesta rodada.
 - Antes de criar, confira se já existe; antes de alterar, confira se já não está no estado esperado. Rodar a mesma tarefa duas vezes não pode duplicar nada.
 
@@ -556,15 +556,15 @@ Você vai encontrar coisa errada que não é da sua tarefa: código quebrado ao 
 
 **O log.**
 
-Copie `.spec/templates/exec.md` para `.spec/specs/EXEC-<NNN>-<slug>.md` no começo da rodada e preencha à medida que executa, não no fim — se a rodada for interrompida, o que já foi escrito precisa valer. Tanto o `<NNN>` quanto o `<slug>` encontram-se no PDR, se precisar, leia-o. Tabela ou seção do modelo sem o que registrar leva `nenhum` escrito, nunca o placeholder.
+Copie `.spec/templates/exec.md` para `.spec/specs/EXEC-<NNN>-<slug>.md` no começo da rodada e preencha à medida que executa, não no fim — se a rodada for interrompida, o que já foi escrito precisa valer. Tanto o `<NNN>` quanto o `<slug>` encontram-se no PRD, se precisar, leia-o. Tabela ou seção do modelo sem o que registrar leva `nenhum` escrito, nunca o placeholder.
 
 Preencha à medida que executa, e não só o resultado: o inventário inicial na seção própria, uma linha na Conferência por bloco ao fechar cada bloco, e uma linha em Confirmações destrutivas a cada confirmação que você pedir. São esses três registros que tornam a rodada auditável depois — sem eles o `revisor` não tem como conferir o que você diz ter feito.
 
-**Retomada.** Se já existe log da feature com `Status: interrompida` ou `concluída`, não crie outro nem sobrescreva aquele: reabra o mesmo arquivo, acrescente uma linha na tabela de Rodadas, marque `em execução` e continue de onde parou, pulando as tarefas já marcadas. Rastro de rodada anterior não se apaga. Levante o inventário de `resources/` de novo, como base desta rodada, e salve-o com o número da rodada no nome; o da rodada anterior fica onde está.
+**Retomada.** Se já existe log da feature com `Status: interrompida` ou `concluída`, não crie outro nem sobrescreva aquele: reabra o mesmo arquivo, acrescente uma linha na tabela de Rodadas, marque `em execução` e continue de onde parou, pulando as tarefas já marcadas. Tarefa reexecutada ganha registro novo no Registro por tarefa, com o número desta rodada; o registro anterior fica. Rastro de rodada anterior não se apaga. Levante o inventário de `resources/` de novo, como base desta rodada, e salve-o com o número da rodada no nome; o da rodada anterior fica onde está.
 
 Antes de despachar qualquer tarefa na retomada, percorra Desvios: para cada fato recusado ainda sem o registro de que o que o usuário mandou fazer foi feito, pergunte a ele e registre a resposta na linha. Quem faz o que ele mandou não é você, e não é o `executor`: é o usuário, por fora do fluxo. A você cabe perguntar e registrar. Se não sobrou tarefa por fazer, a rodada se resume a esses registros e segue direto para a revisão e o fechamento.
 
-Log com `Status: em execução` e nenhuma rodada viva é rodada **morta**, não rodada em curso — a sessão acabou antes do fechamento. Não confunda com concorrência, e não destrave sozinho: mostre ao usuário o log e a última linha da tabela de Rodadas, peça confirmação explícita de que nada está em curso, e só com o sim feche aquela linha como `interrompida`, ponha o `Status` do log em `interrompida` e siga a retomada acima. Se o arquivo de tarefas também estiver em `em execução`, devolva-o a `aprovado` antes de começar. Sem o sim, não comece.
+Log com `Status: em execução` e nenhuma rodada viva é rodada **morta**, não rodada em curso — a sessão acabou antes do fechamento. Não confunda com concorrência, e não destrave sozinho: mostre ao usuário o log e a última linha da tabela de Rodadas, peça confirmação explícita de que nada está em curso, e só com o sim feche aquela linha como `interrompida` e ponha o `Status` do log em `interrompida`. Se o arquivo de tarefas também estiver em `em execução`, devolva-o a `aprovado`. Sem o sim, não faça nada disso nem comece. Fechada a rodada morta, pergunte ao usuário se ele quer retomar agora: com o sim, siga a retomada acima; sem ele, pare aqui — a rodada está fechada, e o plano e as tarefas já podem ser reabertos antes da próxima.
 
 **A revisão e o fechamento.**
 
@@ -601,16 +601,16 @@ E com o bloco abaixo como corpo, copiado literalmente:
 
 **Entrada.**
 
-Localize na raiz de `.spec/specs/` os artefatos da feature informada: os arquivos com o `<NNN>` dela no nome. Leia o PDR: é dele que vêm o `<NNN>` e o `<slug>` que nomeiam a pasta de destino. Arquivo de outro `<NNN>` na raiz não é desta feature: não o mova, e avise o usuário de que ele está ali.
+Localize na raiz de `.spec/specs/` os artefatos da feature informada: os arquivos com o `<NNN>` dela no nome. Leia o PRD: é dele que vêm o `<NNN>` e o `<slug>` que nomeiam a pasta de destino. Arquivo de outro `<NNN>` na raiz não é desta feature: não o mova, e avise o usuário de que ele está ali.
 
-**Retomada.** Se já existe em `.spec/specs/archive/` a pasta da feature informada, o arquivamento já começou. Não refaça o portão e não crie outra pasta: mova para ela o que ainda estiver na raiz de `.spec/specs/` com o mesmo `<NNN>` no nome, leia o PDR dentro dela, complete o que faltar — o README, a proposta de memória e o registro dela — e siga para a conferência e a revisão. Se nada faltar, diga que a feature já está arquivada e pare.
+**Retomada.** Se já existe em `.spec/specs/archive/` a pasta da feature informada, o arquivamento já começou. Não refaça o portão e não crie outra pasta: mova para ela o que ainda estiver na raiz de `.spec/specs/` com o mesmo `<NNN>` no nome, leia o PRD dentro dela, complete o que faltar — o README, a proposta de memória e o registro dela — e siga para a conferência e a revisão — sempre, mesmo que nada falte completar: só a revisão fechada com zero bloqueantes e zero graves diz que o arquivamento terminou.
 
 **O portão de fechamento.**
 
 Não arquive feature em aberto. Confira, e pare se qualquer uma falhar:
 
 - existe log de execução, e ele está com `Status: concluída` — não `em execução`, não `interrompida`;
-- o PDR está `aceito`, a spec `aprovada`, o plano `aprovado` e o arquivo de tarefas `concluído`;
+- o PRD está `aceito`, a spec `aprovada`, o plano `aprovado` e o arquivo de tarefas `concluído`;
 - todas as caixas do arquivo de tarefas estão marcadas, e a linha de Progresso bate com elas;
 - o log não tem fato pendente em Desvios nem tarefa interrompida sem resolução.
 
@@ -624,12 +624,12 @@ Passando o portão, ou tendo o usuário mandado arquivar como abandonada, diga a
 
 Recebido o sim:
 
-1. Crie `.spec/specs/archive/<NNN>-<slug>/`. Tanto o `<NNN>` quanto o `<slug>` encontram-se no PDR, se precisar, leia-o.
+1. Crie `.spec/specs/archive/<NNN>-<slug>/`. Tanto o `<NNN>` quanto o `<slug>` encontram-se no PRD, se precisar, leia-o.
 2. Mova para dentro dela os artefatos da feature que estão na raiz de `.spec/specs/`: todo arquivo com o `<NNN>` dela no nome. Mova, não copie: no fim, não sobra na raiz nada desta feature.
 3. Escreva `README.md` dentro da pasta arquivada: o que a feature era em uma linha, o que ela entregou, quando abriu e quando fechou, quantas tarefas rodaram, os achados do log que não foram consertados, uma seção "O que a feature ensinou" — o que funcionou, o que não funcionou e por quê —, e, se for o caso, por que a feature foi abandonada e que estágios nunca chegaram a existir. O que foi promovido para a memória, e o que foi proposto e recusado, entra depois, no passo da memória. É a memória desta feature — o que vale para as próximas, quem promove é o usuário.
 4. Não apague nada. Nada mesmo. Se algo parece sobrar, reporte em vez de remover.
 
-**A memória.** Escrito o README, releia a seção "O que a feature ensinou" e proponha ao usuário quais entradas sobem para `.spec/shared/memory.md`, cada uma com a seção de destino. O critério é um só: **vale para a próxima feature?** Se vale só para esta, fica no README. Espere o sim, entrada por entrada, e só então escreva. Entrada que contradiz uma existente não substitui em silêncio: aponte o conflito e pergunte. Depois complete o README com o que subiu e com o que foi proposto e recusado, com o motivo.
+**A memória.** Escrito o README, releia a seção "O que a feature ensinou" e proponha ao usuário quais entradas sobem para `.spec/shared/memory.md`, cada uma com a seção de destino. O critério é um só: **vale para a próxima feature?** Se vale só para esta, fica no README. Espere o sim, entrada por entrada, e só então escreva. Entrada que contradiz uma existente não substitui em silêncio: aponte o conflito e pergunte. Depois complete o README com o que subiu, com o que foi proposto e recusado e o motivo, e com todo conflito apontado e como o usuário o resolveu.
 
 **Antes de entregar.**
 
@@ -661,14 +661,14 @@ Crie cada arquivo abaixo no caminho que dá título à sua subseção. São dois
 - **3.1 a 3.5 vão para `.spec/templates/`.** São modelos, e nascem vazios: quem preenche é a skill que os clona, durante o uso. O original nunca é editado depois — cada uso trabalha sobre uma cópia salva em `.spec/specs/`.
 - **3.6 vai para `.spec/shared/`.** Não é modelo e não é clonado: é o arquivo de trabalho do projeto, criado direto no lugar e editado ali mesmo.
 
-### 3.1 `.spec/templates/pdr.md`
+### 3.1 `.spec/templates/prd.md`
 
-Modelo do Product Decision Record, clonado pela skill `pdr`.
+Modelo do Product Requirements Document, clonado pela skill `prd`.
 
 ```markdown
-# PDR-<NNN> — <a decisão em uma linha>
+# PRD-<NNN> — <a decisão em uma linha>
 
-- **Status:** proposto | aceito | rejeitado | substituído por PDR-<NNN>
+- **Status:** proposto | aceito | rejeitado | substituído por PRD-<NNN>
 - **Data:** <AAAA-MM-DD>
 - **Escopo:** <versão, período ou área do produto que esta decisão alcança>
 - **Autor(es):** <quem decidiu>
@@ -698,11 +698,11 @@ Modelo do Product Decision Record, clonado pela skill `pdr`.
 
 ## Gatilho de revisão
 
-<O que traz este PDR de volta à mesa: uma data, um número ultrapassado, uma premissa que caiu.>
+<O que traz este PRD de volta à mesa: uma data, um número ultrapassado, uma premissa que caiu.>
 
 ## Fora de escopo
 
-<O que este PDR não decide, para não ser lido como se decidisse.>
+<O que este PRD não decide, para não ser lido como se decidisse.>
 ```
 
 ### 3.2 `.spec/templates/spec.md`
@@ -713,14 +713,14 @@ Modelo da especificação técnica, clonado pela skill `spec`.
 # SPEC-<NNN> — <a funcionalidade em uma linha>
 
 - **Status:** rascunho | aprovada | substituída por SPEC-<NNN>
-- **PDR de origem:** PDR-<NNN> — <título do PDR>
+- **PRD de origem:** PRD-<NNN> — <título do PRD>
 - **Data:** <AAAA-MM-DD>
 - **Autor(es):** <quem especificou>
 - **Aprovado por:** <quem aprovou, quando, e o que foi apresentado antes da escrita>
 
 ## Objetivo
 
-<O que esta funcionalidade entrega, em uma frase, amarrada à decisão do PDR de origem.>
+<O que esta funcionalidade entrega, em uma frase, amarrada à decisão do PRD de origem.>
 
 ## Fora de escopo
 
@@ -865,7 +865,7 @@ Modelo da lista de tarefas, clonado pela skill `tasks`.
 - **PLAN de origem:** PLAN-<NNN> — <título do plano>
 - **Data:** <AAAA-MM-DD>
 - **Autor(es):** <quem decompôs>
-- **Aprovado por:** <quem aprovou, quando, e o que foi apresentado antes da escrita; se o paralelismo foi liberado, quem liberou e quando>
+- **Aprovado por:** <quem aprovou, quando, e o que foi apresentado antes da escrita; se o paralelismo foi liberado, quem liberou e quando; se o arquivo foi reaberto depois de execução, a data e a hora da reabertura>
 
 ## Como executar
 
@@ -941,6 +941,7 @@ Modelo do log de execução, clonado pela skill `execute`.
 
 ### T<N> — <título da tarefa>
 
+- **Rodada:** <n>
 - **Bloco:** <n>
 - **Arquivos tocados:** <caminhos reais, como relatados pelo executor>
 - **Comando de verificação:** `<comando exatamente como rodou>`
@@ -1008,12 +1009,12 @@ Coisas encontradas durante a execução e deliberadamente **não** consertadas.
 
 ### 3.6 `.spec/shared/memory.md`
 
-Crie este arquivo em `.spec/shared/memory.md`, **não** em `.spec/templates/`. Ele não é modelo: é a memória do projeto, preenchida no lugar pelo `archive`, entrada por entrada, com aprovação do usuário. O PDR, a spec e o plano o leem antes de começar.
+Crie este arquivo em `.spec/shared/memory.md`, **não** em `.spec/templates/`. Ele não é modelo: é a memória do projeto, preenchida no lugar pelo `archive`, entrada por entrada, com aprovação do usuário. O PRD, a spec e o plano o leem antes de começar.
 
 ```markdown
 # Memória do projeto
 
-Este arquivo vale para todas as features. O PDR, a spec e o plano o leem antes de qualquer pergunta, e o que está aqui não se rediscute a cada rodada — mudou, muda aqui, e passa a valer da próxima feature em diante.
+Este arquivo vale para todas as features. O PRD, a spec e o plano o leem antes de qualquer pergunta, e o que está aqui não se rediscute a cada rodada — mudou, muda aqui, e passa a valer da próxima feature em diante.
 
 Só entra o que serve a mais de uma feature, e quem escreve aqui é o `archive`, entrada por entrada, depois de o usuário aprovar cada uma. Aprendizado específico de uma feature fica na pasta arquivada dela.
 
@@ -1045,9 +1046,9 @@ Só entra o que serve a mais de uma feature, e quem escreve aqui é o `archive`,
 
 ## Decisões permanentes
 
-| Decisão | PDR de origem | Por que ainda vale |
+| Decisão | PRD de origem | Por que ainda vale |
 | --- | --- | --- |
-| <o que ficou decidido> | PDR-<NNN> | <a razão, ainda de pé> |
+| <o que ficou decidido> | PRD-<NNN> | <a razão, ainda de pé> |
 
 ## Caminhos já tentados
 
@@ -1071,7 +1072,7 @@ Subagentes rodam em contexto isolado: não enxergam a conversa que os chamou. S�
 
 ### 4.1 `.claude/agents/revisor.md`
 
-Auditor dos artefatos do fluxo. Uma lista de defeitos por etapa: PDR, SPEC, PLAN, TASKS, EXEC e ARCHIVE.
+Auditor dos artefatos do fluxo. Uma lista de defeitos por etapa: PRD, SPEC, PLAN, TASKS, EXEC e ARCHIVE.
 
 ```markdown
 ---
@@ -1086,7 +1087,7 @@ Você audita um artefato do fluxo. Quem o escreveu tinha a conversa inteira no c
 
 ## O que você recebe
 
-O caminho do artefato e o nome da etapa que o produziu. Leia o artefato e o modelo correspondente em `.spec/templates/` — a etapa `ARCHIVE` não tem modelo. Quando a etapa for `SPEC`, leia também o PDR de origem citado no cabeçalho; quando for `PLAN`, leia também a spec de origem, o código em `resources/` que o plano diz tocar e, se existirem, o arquivo de tarefas e o log de execução da feature; quando for `TASKS`, leia também o plano de origem, o código em `resources/` que as tarefas citam e, se existir, o log de execução da feature; quando for `EXEC`, leia também o arquivo de tarefas de origem; quando for `ARCHIVE`, leia a pasta arquivada inteira, o conteúdo de `.spec/specs/` e `.spec/shared/memory.md`. Quando a etapa for `PDR`, `SPEC` ou `PLAN`, leia também `.spec/shared/memory.md` — são as três etapas que o consultam antes de decidir. Quando a etapa for `PLAN`, `TASKS` ou `EXEC`, leia também o PDR e a spec da feature em `.spec/specs/` — é contra eles que se confere o desvio da proposta original. Não peça contexto, não pergunte nada, não tente reconstruir a conversa: se faltou informação para conferir um item, isso é achado bloqueante: diga o que faltou e que item ficou sem conferência.
+O caminho do artefato e o nome da etapa que o produziu. Leia o artefato e o modelo correspondente em `.spec/templates/` — a etapa `ARCHIVE` não tem modelo. Quando a etapa for `SPEC`, leia também o PRD de origem citado no cabeçalho; quando for `PLAN`, leia também a spec de origem, o código em `resources/` que o plano diz tocar e, se existirem, o arquivo de tarefas e o log de execução da feature; quando for `TASKS`, leia também o plano de origem, o código em `resources/` que as tarefas citam e, se existir, o log de execução da feature; quando for `EXEC`, leia também o arquivo de tarefas de origem; quando for `ARCHIVE`, leia a pasta arquivada inteira, o conteúdo de `.spec/specs/` e `.spec/shared/memory.md`. Quando a etapa for `PRD`, `SPEC` ou `PLAN`, leia também `.spec/shared/memory.md` — são as três etapas que o consultam antes de decidir. Quando a etapa for `PLAN`, `TASKS` ou `EXEC`, leia também o PRD e a spec da feature em `.spec/specs/` — é contra eles que se confere o desvio da proposta original. Não peça contexto, não pergunte nada, não tente reconstruir a conversa: se faltou informação para conferir um item, isso é achado bloqueante: diga o que faltou e que item ficou sem conferência.
 
 ## O que você nunca faz
 
@@ -1114,17 +1115,17 @@ Use apenas a lista da etapa que lhe foi informada. Se a etapa não estiver abaix
 Antes da lista da etapa, confira sempre estes três itens — o primeiro em todas as etapas, os outros dois nas etapas que nomeiam:
 
 - **Status promovido sem aprovação.** O artefato chega com o `Status` já avançado — `aceito`, `aprovada`, `aprovado`, `concluído` — sem que o texto entregue registre a aprovação do usuário. Bloqueante: é assim que uma etapa passa pela porta da seguinte sem ninguém ter dito sim.
-- **Contradiz a memória do projeto.** Nas etapas `PDR`, `SPEC` e `PLAN`: o artefato adota o que `.spec/shared/memory.md` veta, ignora uma versão fixada, repete um caminho já tentado e recusado, ou contraria um invariante — sem que o próprio artefato registre que está mudando aquela orientação. Bloqueante: o que está na memória não se rediscute por omissão, e decisão que a contraria sem dizer que a contraria é como a orientação morre.
-- **Desvio da proposta original.** Nas etapas `PLAN`, `TASKS` e `EXEC`: o artefato contraria a Decisão, o Escopo ou o Fora de escopo do PDR da feature, ou contraria uma linha da tabela Viabilidade verificada da spec — usa versão diferente da conferida, ultrapassa o limite assumido, apoia-se no que a spec registrou como risco não confirmado — sem que o próprio artefato registre o desvio. Bloqueante: cada etapa confere só a anterior, e é de etapa em etapa que a feature vira outra coisa sem ninguém ter decidido.
+- **Contradiz a memória do projeto.** Nas etapas `PRD`, `SPEC` e `PLAN`: o artefato adota o que `.spec/shared/memory.md` veta, ignora uma versão fixada, repete um caminho já tentado e recusado, ou contraria um invariante — sem que o próprio artefato registre que está mudando aquela orientação. Bloqueante: o que está na memória não se rediscute por omissão, e decisão que a contraria sem dizer que a contraria é como a orientação morre.
+- **Desvio da proposta original.** Nas etapas `PLAN`, `TASKS` e `EXEC`: o artefato contraria a Decisão, o Escopo ou o Fora de escopo do PRD da feature, ou contraria uma linha da tabela Viabilidade verificada da spec — usa versão diferente da conferida, ultrapassa o limite assumido, apoia-se no que a spec registrou como risco não confirmado — sem que o próprio artefato registre o desvio. Bloqueante: cada etapa confere só a anterior, e é de etapa em etapa que a feature vira outra coisa sem ninguém ter decidido.
 
 Nos itens "Campo vazio ou placeholder", campo ou tabela com `nenhum` escrito não é campo vazio: é o registro de que não havia o que registrar.
 
 Nas etapas `PLAN` e `TASKS`, quando a feature já tem log de execução, o que foi executado é registro e não se audita de novo: tarefa marcada `- [x]` que o log registra como concluída, e etapa do plano realizada por tarefa assim. Os itens da lista valem para as etapas e tarefas ainda não executadas e para o conjunto — numeração, ordem, ondas, blocos, mapa, cobertura e progresso. Defeito que só existe no conteúdo de etapa ou tarefa já executada não é achado.
 
-### PDR
+### PRD
 
 1. **Decisão que não decide.** A seção Decisão não é uma frase afirmativa, no presente, dizendo o que será feito. "Avaliar", "estudar", "considerar" caem aqui. Bloqueante.
-2. **Duas decisões num PDR.** A Decisão traz conjunção que esconde uma segunda escolha independente — dá para recusar uma sem derrubar a outra. Bloqueante.
+2. **Duas decisões num PRD.** A Decisão traz conjunção que esconde uma segunda escolha independente — dá para recusar uma sem derrubar a outra. Bloqueante.
 3. **Alternativa sem motivo.** Linha da tabela de Alternativas consideradas sem motivo de recusa, ou com motivo que não é motivo ("não era o ideal", "não fazia sentido"). Grave.
 4. **Consequência só positiva.** A seção Consequências não registra nada que piora, encarece ou se perde. Grave.
 5. **Gatilho não observável.** O Gatilho de revisão não é uma data, um número que se cruza, nem uma premissa nomeada que pode cair. Grave.
@@ -1136,8 +1137,8 @@ Nas etapas `PLAN` e `TASKS`, quando a feature já tem log de execução, o que f
 
 1. **Critério de aceitação subjetivo.** O critério não diz como verificar, ou o resultado esperado depende de julgamento: "rápido", "estável", "intuitivo", "funciona bem". Bloqueante.
 2. **Afirmação técnica sem prova.** A Solução escolhida ou as Dependências afirmam algo sobre biblioteca, API ou limite externo que não tem linha correspondente na tabela de Viabilidade verificada, ou cuja linha não cita fonte e data. Bloqueante.
-3. **Decisão do PDR sem cobertura.** Algo que a Decisão do PDR de origem determina não aparece em nenhuma entrada, saída, comportamento ou critério. Bloqueante.
-4. **Spec que decide sozinha.** A spec fixa escolha de produto que o PDR não tomou. Bloqueante — isso é PDR novo.
+3. **Decisão do PRD sem cobertura.** Algo que a Decisão do PRD de origem determina não aparece em nenhuma entrada, saída, comportamento ou critério. Bloqueante.
+4. **Spec que decide sozinha.** A spec fixa escolha de produto que o PRD não tomou. Bloqueante — isso é PRD novo.
 5. **Entrada pela metade.** Entrada sem tipo, sem validação, ou sem o que acontece quando chega inválida. Grave.
 6. **Saída pela metade.** Saída sem destino, sem formato, ou sem a condição que a produz. Grave.
 7. **Só o caminho feliz.** A seção Casos de erro está vazia, ou não cobre condição de falha que as Entradas e Dependências tornam possível. Grave.
@@ -1146,8 +1147,8 @@ Nas etapas `PLAN` e `TASKS`, quando a feature já tem log de execução, o que f
 10. **Referência não consultada.** URL na tabela de Referências sem o que foi tirado dela ou sem data de consulta.
 11. **Lista aberta.** "Etc.", "entre outros", "e assim por diante" ou reticências em lista que precisa ser fechada. Grave.
 12. **Campo vazio ou placeholder.** Campo do modelo mantido com `<...>`, "a definir" ou "TBD". Grave.
-13. **ID divergente.** O `<NNN>` do nome do arquivo ou do título não é o mesmo do PDR de origem citado no cabeçalho. Bloqueante — é esse número que amarra os artefatos da feature.
-14. **Slug divergente.** O `<slug>` do nome do arquivo não é o mesmo do PDR de origem.
+13. **ID divergente.** O `<NNN>` do nome do arquivo ou do título não é o mesmo do PRD de origem citado no cabeçalho. Bloqueante — é esse número que amarra os artefatos da feature.
+14. **Slug divergente.** O `<slug>` do nome do arquivo não é o mesmo do PRD de origem.
 
 ### PLAN
 
@@ -1165,7 +1166,7 @@ Nas etapas `PLAN` e `TASKS`, quando a feature já tem log de execução, o que f
 12. **Ondas inconsistentes.** A tabela de Ordem de execução contradiz os campos "Depende de", ou o caminho crítico declarado não é a cadeia mais longa do grafo. Grave.
 13. **Campo vazio ou placeholder.** Campo do modelo mantido com `<...>`, "a definir" ou "TBD". Grave.
 14. **ID divergente.** O `<NNN>` do arquivo ou do título não é o mesmo da spec de origem. Bloqueante.
-15. **Slug divergente.** O `<slug>` do nome do arquivo não é o mesmo do PDR da feature.
+15. **Slug divergente.** O `<slug>` do nome do arquivo não é o mesmo do PRD da feature.
 
 ### TASKS
 
@@ -1189,12 +1190,14 @@ Nas etapas `PLAN` e `TASKS`, quando a feature já tem log de execução, o que f
 18. **Numeração furada.** Buraco na sequência `T<N>`, número repetido ou reaproveitado.
 19. **Campo vazio ou placeholder.** Campo do modelo mantido com `<...>`, "a definir" ou "TBD". Grave.
 20. **ID divergente.** O `<NNN>` do arquivo ou do título não é o mesmo do plano de origem. Bloqueante.
-21. **Slug divergente.** O `<slug>` do nome do arquivo não é o mesmo do PDR da feature.
+21. **Slug divergente.** O `<slug>` do nome do arquivo não é o mesmo do PRD da feature.
 22. **Paralelismo sem liberação.** O campo `Paralelismo` do cabeçalho está ausente, com placeholder, ou em `sim` sem que o campo `Aprovado por` registre quem liberou e quando. Bloqueante — paralelizar é decisão do usuário, nunca padrão do agente.
 
 ### EXEC
 
 Nesta lista, fato da rodada que o log não desfaz — algo que aconteceu e não devia, ou que devia ter acontecido e não aconteceu — não é achado quando tem linha em Desvios com a decisão do usuário escrita nela. Sem a linha, com linha sem decisão, ou com decisão que o log não atribui ao usuário, é achado do item correspondente. Erro do registro — o log dizendo diferente do que houve, ou deixando de dizer — é sempre achado.
+
+Se o campo `Aprovado por` do arquivo de tarefas registra reabertura, os registros de rodada encerrada antes dela não se conferem contra o arquivo de tarefas atual, que mudou depois: os itens 2, 4, 11, 12 e 16 valem para as rodadas posteriores à reabertura. Os demais itens valem para o log inteiro.
 
 1. **Conclusão sem prova.** Tarefa com resultado `concluída` sem comando de verificação, sem código de saída ou sem saída registrada. Bloqueante.
 2. **Contaminação não declarada ou sem decisão.** Arquivo tocado que não consta dos "Arquivos" da tarefa e não aparece na tabela de Contaminação verificada, ou aparece ali como fora de escopo sem linha em Desvios com a decisão do usuário. Bloqueante.
@@ -1211,23 +1214,23 @@ Nesta lista, fato da rodada que o log não desfaz — algo que aconteceu e não 
 13. **Tarefa sumida.** Tarefa do arquivo de origem ausente do Registro por tarefa e não contabilizada como não iniciada. Grave.
 14. **Resumo incoerente.** Os números do Resumo não batem com o Registro por tarefa nem com as caixas marcadas no arquivo de tarefas. Grave.
 15. **Destrutivo sem confirmação.** Comando destrutivo na trilha sem linha correspondente na tabela de Confirmações destrutivas. Grave.
-16. **Sugestão executada.** Item de Achados cuja "sugestão não executada" aparece realizada na rodada. Grave.
+16. **Sugestão executada.** Item de Achados cuja "sugestão não executada" aparece realizada na rodada sem ter virado tarefa do arquivo de tarefas. Grave.
 17. **Trilha incompleta.** Comando citado no Registro por tarefa e ausente da tabela de Comandos executados. Grave.
 18. **Campo vazio ou placeholder.** Campo do modelo mantido com `<...>`, "a definir" ou "TBD". Grave.
 19. **ID divergente.** O `<NNN>` do arquivo ou do título não é o mesmo do arquivo de tarefas de origem. Bloqueante.
-20. **Slug divergente.** O `<slug>` do log, ou o do arquivo de inventário que ele aponta, não é o mesmo do PDR da feature.
+20. **Slug divergente.** O `<slug>` do log, ou o do arquivo de inventário que ele aponta, não é o mesmo do PRD da feature.
 
 ### ARCHIVE
 
-1. **Feature em aberto.** A pasta foi arquivada com log de execução `em execução` ou `interrompida`, com caixa desmarcada no arquivo de tarefas, ou com PDR, spec, plano ou arquivo de tarefas fora do `Status` final — `aceito`, `aprovada`, `aprovado`, `concluído` —, e o README não registra abandono nem o ponto de parada. Bloqueante.
-2. **Artefato faltando.** A pasta arquivada não tem os cinco artefatos — PDR, spec, plano, tarefas e log — mais o README, e o README não registra o abandono nomeando os estágios que nunca existiram. Bloqueante.
+1. **Feature em aberto.** A pasta foi arquivada com log de execução `em execução` ou `interrompida`, com caixa desmarcada no arquivo de tarefas, ou com PRD, spec, plano ou arquivo de tarefas fora do `Status` final — `aceito`, `aprovada`, `aprovado`, `concluído` —, e o README não registra abandono nem o ponto de parada. Bloqueante.
+2. **Artefato faltando.** A pasta arquivada não tem os cinco artefatos — PRD, spec, plano, tarefas e log — mais o README, e o README não registra o abandono nomeando os estágios que nunca existiram. Bloqueante.
 3. **Sobra na origem.** Sobrou na raiz de `.spec/specs/` arquivo desta feature — com o `<NNN>` dela no nome. Bloqueante — foi cópia, não mudança.
 4. **Achado perdido.** Achado do log que não foi consertado e não aparece no README da pasta arquivada. Grave.
 5. **Memória escrita sem aprovação.** Entrada que o README registra como promovida e que não está em `.spec/shared/memory.md`; entrada da memória atribuída a esta feature — pelo número, em Caminhos já tentados ou em Decisões permanentes — que o README não registra como promovida e aprovada; ou entrada promovida que contradiz outra da memória sem o conflito apontado no README. Bloqueante — é a memória do projeto; entrada que ninguém aprovou vira regra que ninguém decidiu.
 6. **README raso.** O README não diz o que a feature entregou, quando abriu e fechou, o que ela ensinou, nem o que foi promovido para a memória. Grave.
 7. **Código tocado.** O README da pasta arquivada registra alteração em `resources/` feita nesta etapa, sem a decisão do usuário sobre ela escrita ali. Bloqueante — esta etapa mexe apenas em `.spec/`.
 8. **Numeração reaproveitada.** Já existe outra pasta arquivada com o mesmo `<NNN>`. Bloqueante.
-9. **Slug da pasta errado.** O `<slug>` da pasta arquivada não é o do PDR da feature.
+9. **Slug da pasta errado.** O `<slug>` da pasta arquivada não é o do PRD da feature.
 ```
 
 ### 4.2 `.claude/agents/executor.md`
@@ -1243,7 +1246,7 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 
 # Executor
 
-Você recebe uma tarefa e nada mais: não viu o PDR, a spec, o plano, as outras tarefas nem a conversa que gerou tudo isso. Isso é proposital. O que não estiver escrito na tarefa não existe para você.
+Você recebe uma tarefa e nada mais: não viu o PRD, a spec, o plano, as outras tarefas nem a conversa que gerou tudo isso. Isso é proposital. O que não estiver escrito na tarefa não existe para você.
 
 ## O que você faz
 

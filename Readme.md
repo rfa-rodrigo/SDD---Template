@@ -1,6 +1,6 @@
 # SDD Template
 
-Spec-driven development in six stages: **pdr → spec → plan → tasks → execute → archive**. The written artifact is authoritative, the code is derived from it, and every stage has a human approval gate before the next one starts.
+Spec-driven development in six stages: **prd → spec → plan → tasks → execute → archive**. The written artifact is authoritative, the code is derived from it, and every stage has a human approval gate before the next one starts.
 
 ## Installation
 
@@ -25,14 +25,14 @@ The `description` is what decides when the skill fires, and all six state in wri
 ```
 project/
 ├── .claude/
-│   ├── skills/          pdr, spec, plan, tasks, execute, archive
+│   ├── skills/          prd, spec, plan, tasks, execute, archive
 │   └── agents/
 │       ├── revisor.md   audits artifacts, read-only, never fixes
 │       └── executor.md  runs one task at a time, the only one that writes code
 ├── .spec/
 │   ├── specs/           the artifacts of the feature in progress
 │   │   └── archive/     one folder per finished feature
-│   ├── templates/       pdr, spec, plan, tasks, exec
+│   ├── templates/       prd, spec, plan, tasks, exec
 │   └── shared/
 │       └── memory.md      what carries across features
 └── resources/           the root of the code
@@ -45,22 +45,22 @@ During installation the setup asks whether the project has cyclic work: the same
 
 Each stage runs, you check it, and only then does the next one start. None fires on the heels of the previous one, and none approves itself.
 
-    /pdr        leads the conversation and records the decision    → PDR-<NNN>
+    /prd        leads the conversation and records the decision    → PRD-<NNN>
     /spec       researches, proves feasibility, specifies          → SPEC-<NNN>
     /plan       reads the code and designs the engineering         → PLAN-<NNN>
     /tasks      breaks it down into atomic tasks with checkboxes   → TASKS-<NNN>
     /execute    executes, in isolation, and records what happened  → EXEC-<NNN>
     /archive    archives the artifacts and records the feature's memory
 
-The five artifacts live in `.spec/specs/` and carry the same `<NNN>` — the feature ID, asked of the user in the PDR and checked against the active **and** archived features before being accepted. The slug follows the same path: it is born in the PDR and repeated, unchanged, by every later artifact and by the archived folder.
+The five artifacts live in `.spec/specs/` and carry the same `<NNN>` — the feature ID, asked of the user in the PRD and checked against the active **and** archived features before being accepted. The slug follows the same path: it is born in the PRD and repeated, unchanged, by every later artifact and by the archived folder.
 
 ## The ideas that hold the flow together
 
-**Deciding and specifying are different things.** The PDR fixes the decision and the why; the spec fixes the how. A spec that decides what the PDR did not decide is a blocking finding — that is a new PDR, not a bigger spec.
+**Deciding and specifying are different things.** The PRD fixes the decision and the why; the spec fixes the how. A spec that decides what the PRD did not decide is a blocking finding — that is a new PRD, not a bigger spec.
 
 **Feasibility before proposal.** The `spec` skill researches the internet before proposing: repository, official documentation, release notes, license. Opening the source is mandatory — nothing is cited from the search result alone. For each approach it lists what has to be true for it to work and confirms item by item in a source it opened. What cannot be confirmed becomes a declared risk or brings the approach down.
 
-**Verification is born before the code.** Every step of the plan and every task carries the command that proves it worked and the result that approves it. A step whose verification you cannot name is too big or poorly defined.
+**Verification is born before the code.** Every step of the plan and every task carries the verification that proves it worked — in the task, a literal command — and the result that approves it. A step whose verification you cannot name is too big or poorly defined.
 
 **Parallelism is derived, not wished for.** Two tasks only run together if there is no dependency between them, if they do not write to the same file and if they do not use the same resource. Writing to the same file is a dependency even without a logical dependency; and what the verification command writes — lockfile, cache, `dist/`, coverage — counts as a write. That is how you find out that running `install` in parallel was never parallel.
 
@@ -74,7 +74,7 @@ Derived, and still optional: the task file carries a `Paralelismo` (parallelism)
 
 The nightmare of the flow is the agent doing what nobody asked for. The defense has four layers, and it is literal.
 
-**Isolation.** Every task runs in the `executor` subagent, even when it is the only one in the block. It receives the task block and nothing else: it does not see the PDR, the spec, the plan, the other tasks or the conversation. What is not written in the task does not exist for it. Whoever orchestrates does not execute.
+**Isolation.** Every task runs in the `executor` subagent, even when it is the only one in the block. It receives the task's text and nothing else: it does not see the PRD, the spec, the plan, the other tasks or the conversation. What is not written in the task does not exist for it. Whoever orchestrates does not execute.
 
 **Literal scope statement.** Every dispatch ends with the same block, copied without adapting: only the listed files, no fixing what is wrong next door, no test, documentation, formatting or refactoring that was not requested, and a failing verification is a stop — never an adjustment of the verification. This is not decoration: without an explicit scope statement in the prompt, the rate of out-of-scope action in coding agents rises from close to zero to close to one in six.
 
@@ -86,7 +86,7 @@ The nightmare of the flow is the agent doing what nobody asked for. The defense 
 
 A subagent (`revisor`) with `tools: Read, Grep, Glob` that reads the artifact and the template, looks for defects in a **closed list** and reports by severity. It never fixes, never judges the merit of the decision, never comments on style, and it may — it should — answer `Nenhum defeito encontrado.` (no defect found).
 
-The closed list is the point. A loose reviewer, with the mission of "seeing whether it can be improved", always finds something, because improvement is unlimited; the feedback becomes generic noise and around the third use you learn to ignore it. Each stage has its own list, with each defect named and the severity marked item by item: PDR with 8 items, SPEC with 14, PLAN with 15, TASKS with 22, EXEC with 20, ARCHIVE with 9. A stage that is not on the list it refuses instead of improvising a criterion.
+The closed list is the point. A loose reviewer, with the mission of "seeing whether it can be improved", always finds something, because improvement is unlimited; the feedback becomes generic noise and around the third use you learn to ignore it. Each stage has its own list, with each defect named and the severity marked item by item: PRD with 8 items, SPEC with 14, PLAN with 15, TASKS with 22, EXEC with 20, ARCHIVE with 9. A stage that is not on the list it refuses instead of improvising a criterion.
 
 And it works because it is blind: whoever wrote the artifact had the whole conversation in context, and for that reason cannot see what is missing. The reviewer does not receive the conversation, only the files — which is the condition of whoever will read it a year from now.
 
@@ -98,21 +98,21 @@ In the execution, the reviewer audits the log, not the run: a log that records a
 
 Severity belongs to the item, not to the reviewer: each item on the list carries its own, so that zero blocking and zero serious is the same criterion in every round. An observation stays outside the loop: it reaches you, and you decide.
 
-**Deviation from the original proposal.** Each audit checks the artifact against its immediate predecessor, and it is from stage to stage that the feature turns into something else without anyone having decided so. That is why, in the plan, in the tasks and in the execution, the reviewer also reads the PDR and the spec, and reports as blocking whatever contradicts the Decision, the Scope or the Out of scope of the PDR, or a premise in the "Viabilidade verificada" (verified feasibility) table — unless the artifact itself records the deviation.
+**Deviation from the original proposal.** Each audit checks the artifact against its immediate predecessor, and it is from stage to stage that the feature turns into something else without anyone having decided so. That is why, in the plan, in the tasks and in the execution, the reviewer also reads the PRD and the spec, and reports as blocking whatever contradicts the Decision, the Scope or the Out of scope of the PRD, or a premise in the "Viabilidade verificada" (verified feasibility) table — unless the artifact itself records the deviation.
 
 ## The gates
 
-Every artifact carries `Status` at the top, and it is that field, not the memory of the conversation, that the next stage reads. The PDR is born `proposto` (proposed) and the spec requires `aceito` (accepted); the spec is born `rascunho` (draft) and the plan requires `aprovada` (approved); and so on.
+Every artifact carries `Status` at the top, and it is that field, not the memory of the conversation, that the next stage reads. The PRD is born `proposto` (proposed) and the spec requires `aceito` (accepted); the spec is born `rascunho` (draft) and the plan requires `aprovada` (approved); and so on.
 
 The one who promotes is the skill itself, **after** the user approves in words. Never on its own, never treating silence as approval. An artifact that arrives with its status already advanced and no record of the approval is a blocking finding in every stage.
 
-Approval is not a lock: an approved artifact is fixed by reopening it. In the first four stages, invoking the skill when its artifact already exists is a reopening — the `Status` goes back to the initial one, the fix goes through the reviewer's loop and through your approval again, and the later artifacts of the feature go back to `rascunho`, because they were written on top of what changed. Once execution has started, only the plan and the tasks reopen, and what has already been executed is not rewritten: the fix comes in as a new step or a new task. Changing the decision or the spec with code already written is a new feature. A change you ask for during review, instead of approving, also reopens the loop.
+Approval is not a lock: an approved artifact is fixed by reopening it. In the first four stages, invoking the skill when its artifact already exists is a reopening — the `Status` goes back to the initial one, the fix goes through the reviewer's loop and through your approval again, and the later artifacts of the feature go back to `rascunho`, because they were written on top of what changed. Once execution has started, only the plan and the tasks reopen, with the run closed, and what has already been executed is not rewritten: the fix comes in as a new step or a new task. Changing the decision or the spec with code already written is a new feature. A change you ask for during review, instead of approving, also reopens the loop.
 
 ## What carries across features
 
 `.spec/shared/memory.md` is the project's memory and the only file that is not cloned: it is filled in place, by `archive`, entry by entry, and only with your yes. Vocabulary, stack and pinned versions, conventions, invariants, limits and policies, permanent decisions, **paths already tried** and known pitfalls.
 
-The PDR, the spec and the plan read it before any question, and what is there is not rediscussed at every round — contradicting it is a finding to report, not a choice to make. A section with fields between `<>` is empty: a placeholder is not a convention, not an invariant and not a decision.
+The PRD, the spec and the plan read it before any question, and what is there is not rediscussed at every round — contradicting it is a finding to report, not a choice to make. A section with fields between `<>` is empty: a placeholder is not a convention, not an invariant and not a decision.
 
 At archiving, `archive` rereads what the feature taught and proposes what goes up. There is a single criterion: **does it hold for the next feature?** If it holds only for this one, it stays in the README of the archived folder. You approve entry by entry, and `archive` writes. Filling the memory with dead detail is the fastest way to make everyone stop reading it.
 
@@ -124,7 +124,7 @@ An abandoned feature is also archived, with fewer artifacts than the five, as lo
 
 ## Recovery
 
-The execution refuses to start if there is already a run in progress — two orchestrators on the same feature corrupt each other's work. But a log in `Status: em execução` (running) with no live run is a **dead** run, not a run in progress: the skill shows the log to the user, asks for confirmation that nothing is running, closes that line as `interrompida` (interrupted) and resumes, skipping the tasks already checked. The trail of an earlier run is never erased — resuming adds a line to the Rodadas (runs) table.
+The execution refuses to start if there is already a run in progress — two orchestrators on the same feature corrupt each other's work. But a log in `Status: em execução` (running) with no live run is a **dead** run, not a run in progress: the skill shows the log to the user, asks for confirmation that nothing is running, closes that line as `interrompida` (interrupted) and asks whether you want to resume now; with your yes, it resumes, skipping the tasks already checked. The trail of an earlier run is never erased — resuming adds a line to the Rodadas (runs) table.
 
 That is why the `executor` checks state before acting: before creating, whether it already exists; before changing, whether it is not already as it should be. A task may be re-executed after an interruption, and running twice cannot duplicate anything.
 
