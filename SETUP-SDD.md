@@ -66,7 +66,7 @@ Cada uma das seis skills é um único arquivo, em `.claude/skills/<nome>/SKILL.m
 ```
 ---
 name: <nome>
-description: <o texto literal dado na subseção da skill>
+description: "<o texto literal dado na subseção da skill>"
 ---
 
 <o bloco da subseção, copiado literalmente>
@@ -75,7 +75,7 @@ description: <o texto literal dado na subseção da skill>
 Três regras, e nenhuma delas é opcional:
 
 1. O `name` é o nome da skill, igual ao da pasta: `prd`, `spec`, `plan`, `tasks`, `execute`, `archive`.
-2. A `description` é o texto literal que cada subseção fornece. Não redija a sua. É a `description` que decide quando a skill dispara, e todas as seis dizem a mesma coisa por escrito: só por invocação explícita do usuário. Esse é o portão do fluxo — uma skill que dispara porque o assunto surgiu na conversa começa a entrevistar, planejar ou executar sem ninguém ter pedido.
+2. A `description` é o texto literal que cada subseção fornece, entre aspas duplas, nas seis. Não redija a sua. As aspas não são enfeite: três das descrições têm dois-pontos no meio do texto, e sem elas o cabeçalho deixa de ser YAML válido e a skill pode não carregar. Nenhuma das seis tem aspas nem barra invertida, então o texto entra entre as aspas sem escape e sem alteração. É a `description` que decide quando a skill dispara, e todas as seis dizem a mesma coisa por escrito: só por invocação explícita do usuário. Esse é o portão do fluxo — uma skill que dispara porque o assunto surgiu na conversa começa a entrevistar, planejar ou executar sem ninguém ter pedido.
 3. O corpo é o bloco da subseção, copiado literalmente, pela regra de execução 1 deste documento. Não parafraseie, não resuma, não reorganize.
 
 Se você conhece alguma ferramenta de criação de skills, não a use aqui. Elas costumam orientar descrições agressivas, para a skill disparar sempre que puder — o oposto exato do que estas seis precisam.
