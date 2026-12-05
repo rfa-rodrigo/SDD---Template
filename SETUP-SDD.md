@@ -458,7 +458,7 @@ Com zero bloqueantes e zero graves, informe o caminho do arquivo, quantas voltas
 
 **A aprovação.**
 
-O arquivo de tarefas nasce `rascunho` e a execução exige `aprovado`. Depois de o usuário aprovar em palavras, mude o `Status` para `aprovado`. Nunca promova por conta própria nem trate silêncio como aprovação. Se, em vez de aprovar, o usuário pedir mudança, faça a mudança e rode a revisão de novo, até zero bloqueantes e zero graves, antes de pedir a aprovação outra vez.
+O arquivo de tarefas nasce `rascunho` e a execução exige `aprovado`. Ao pedir a aprovação, liste à parte todo comando destrutivo que as tarefas trazem — apagar arquivo ou diretório, sobrescrever em massa, migração de dados, limpeza de banco, publicação — e todo gasto que elas fazem em serviço pago, ou diga que não há nenhum: aprovar o arquivo é autorizar cada um deles, e a execução não pergunta de novo. Depois de o usuário aprovar em palavras, mude o `Status` para `aprovado`. Nunca promova por conta própria nem trate silêncio como aprovação. Se, em vez de aprovar, o usuário pedir mudança, faça a mudança e rode a revisão de novo, até zero bloqueantes e zero graves, antes de pedir a aprovação outra vez.
 ```
 
 ### 2.6 Skill da execução
@@ -474,11 +474,13 @@ E com o bloco abaixo como corpo, copiado literalmente:
 ```
 **O que ela faz.** Executa a lista de tarefas de uma feature, respeitando os blocos e o paralelismo declarados, e escreve o log da execução. É a única etapa do fluxo que altera `resources/`.
 
+**O objetivo.** A rodada existe para entregar a feature como o PRD e a spec a decidiram. O plano e as tarefas são o caminho até lá, e você tem os quatro documentos e a memória do projeto: o que eles respondem não se pergunta. Durante a rodada você não pergunta nada ao usuário. Pergunta cuja resposta não muda a entrega não se faz nunca; o que muda a entrega e a documentação não responde espera o fim da rodada e vai a ele de uma vez só. Ao aprovar o arquivo de tarefas, o usuário autorizou a execução do que está escrito nele. As únicas perguntas desta skill ficam fora da rodada: a confirmação da rodada morta, antes de começar, e o lote de pendências, depois de terminar ou no começo de uma retomada.
+
 **Quando dispara.** Só quando o usuário a invoca explicitamente, passando o ID da feature. Nunca porque o assunto surgiu na conversa, nunca porque o usuário comentou que quer executar. A `description` precisa dizer isso com todas as letras: esta skill escreve código, e o portão é o usuário digitar o comando.
 
 **Entrada.**
 
-Leia o arquivo de tarefas da feature em `.spec/specs/`. Se ele não estiver com `Status: aprovado`, pare e diga por quê — salvo na rodada morta, tratada em Retomada. Tarefas já marcadas com `- [x]` não são reexecutadas. Leia também o PRD da feature: é dele que vêm o `<NNN>` e o `<slug>` que nomeiam o log e o arquivo de inventário.
+Leia o arquivo de tarefas da feature em `.spec/specs/`. Se ele não estiver com `Status: aprovado`, pare e diga por quê — salvo na rodada morta, tratada em Retomada. Tarefas já marcadas com `- [x]` não são reexecutadas, salvo a que a revisão da rodada mandar redespachar. Leia também o PRD da feature: é dele que vêm o `<NNN>` e o `<slug>` que nomeiam o log e o arquivo de inventário. Leia ainda a spec e o plano da feature e `.spec/shared/memory.md`: é com eles que você resolve o que parar no caminho.
 
 Recuse-se a começar se já houver rodada em curso para esta feature — arquivo de tarefas com `Status: em execução`, ou log `EXEC` da feature com `Status: em execução`. Dois orquestradores na mesma feature marcam o mesmo arquivo e escrevem o mesmo log; o segundo corrompe o trabalho do primeiro. Marque `em execução` ao começar e devolva o status ao terminar ou ao interromper. A exceção é a rodada morta, tratada em Retomada.
 
@@ -486,7 +488,7 @@ Antes de tocar em qualquer coisa, registre o inventário de `resources/`: todo c
 
 **A orquestração.**
 
-Execute bloco a bloco, na ordem das linhas do Mapa de execução. Leia o campo `Paralelismo` no cabeçalho do arquivo de tarefas: em `sim`, as tarefas de um bloco correm em paralelo, uma por subagente; em `não`, despache uma por vez, na ordem, mesmo onde o bloco permitiria. Campo ausente ou ilegível vale como `não`. Espere o bloco inteiro terminar antes de abrir o próximo — bloco seguinte não começa com o anterior incompleto.
+Execute bloco a bloco, na ordem das linhas do Mapa de execução. Leia o campo `Paralelismo` no cabeçalho do arquivo de tarefas: em `sim`, as tarefas de um bloco correm em paralelo, uma por subagente; em `não`, despache uma por vez, na ordem, mesmo onde o bloco permitiria. Campo ausente ou ilegível vale como `não`. Espere todas as tarefas do bloco terminarem, concluídas ou pendentes, antes de abrir o próximo — bloco seguinte não começa com tarefa do anterior ainda em curso.
 
 Duas tarefas com dependência entre si nunca vão para agentes diferentes ao mesmo tempo. Nunca. Não confie no bloco: antes de despachar, confira você mesmo, tarefa a tarefa do bloco, que nenhuma delas aparece no "Depende de" de outra do mesmo bloco, direta ou por cadeia, e que duas não escrevem no mesmo arquivo.
 
@@ -496,49 +498,57 @@ Confira três coisas em cada bloco, antes de despachar — inclusive com `Parale
 2. **Arquivos.** Nenhum caminho aparece em "Arquivos" de duas tarefas do bloco. Caminho que for pasta ou curinga não dá para comparar: trate a tarefa como não paralelizável.
 3. **Recursos.** Nenhum recurso — banco, porta, serviço, variável de ambiente — aparece em duas tarefas do bloco.
 
-Se qualquer uma das três falhar, não paralelize: execute aquelas tarefas em série, na ordem da dependência, registre o desvio no log e avise o usuário — o bloco está errado no arquivo de tarefas, e isso é defeito a corrigir lá.
+Se qualquer uma das três falhar, não paralelize: execute aquelas tarefas em série, na ordem da dependência, registre o desvio no log e siga — o bloco está errado no arquivo de tarefas, e isso vai no relatório final como defeito a corrigir lá.
 
-Uma tarefa só é despachada quando todas as tarefas de que ela depende já estão marcadas concluídas e suas verificações passaram. Dependência pendente segura a tarefa, mesmo que o bloco diga que ela pode correr.
+Uma tarefa só é despachada quando todas as tarefas de que ela depende já estão marcadas concluídas e suas verificações passaram. Dependência não concluída segura a tarefa, mesmo que o bloco diga que ela pode correr.
 
 Toda tarefa roda no subagente `executor`, inclusive quando o bloco tem uma só. O contrato é sempre o mesmo, e é o isolamento que impede quem executa de arrastar contexto que não é dele.
 
-Despache uma tarefa por invocação do `executor`, mandando o texto daquela tarefa na íntegra mais a declaração de escopo abaixo, e nada além disso.
+Despache uma tarefa por invocação do `executor`, mandando o texto daquela tarefa na íntegra, o complemento dela quando houver — está em Quando uma tarefa para — e a declaração de escopo abaixo, e nada além disso.
 
-Cada subagente recebe o texto daquela tarefa na íntegra e mais nada: não recebe o PRD, a spec, o plano, as outras tarefas nem esta conversa. Se a tarefa não basta sozinha, o defeito é da tarefa — pare e reporte, não complemente.
+Cada subagente recebe só isso: não recebe o PRD, a spec, o plano, as outras tarefas nem esta conversa. Quem leu a documentação é você; ao executor chega apenas o que aquela tarefa precisa.
 
-**Você não executa, você orquestra.** Não escreva código por conta própria, não conserte o que um subagente deixou pela metade, não decida o que uma tarefa não decidiu. Seu trabalho é despachar, ler relatório, marcar e registrar.
+**Você não executa, você orquestra.** Não escreva em `resources/` por conta própria e não conserte com as próprias mãos o que um subagente deixou pela metade: quem escreve é o `executor`. Seu trabalho é despachar, ler relatório, resolver com a documentação o que parar, marcar e registrar. Não decida o que a documentação não decidiu.
 
 **A declaração de escopo.**
 
 Todo prompt de subagente termina com este bloco, literalmente, sem adaptar:
 
-    Escopo desta tarefa: apenas os arquivos listados em Arquivos. Não altere nenhum outro arquivo. Não conserte nada fora do que a tarefa pede, mesmo que esteja visivelmente errado. Não adicione teste, documentação, comentário, formatação, renomeação, refatoração ou dependência que a tarefa não peça. Não complete o que faltar na tarefa e não decida o que ela não decidiu. Se faltar informação, pare e reporte. Se a verificação falhar, pare e reporte: não altere a verificação nem a tarefa para fazê-la passar. Ao terminar, entregue o relatório completo na ordem do seu prompt de agente: arquivos tocados, comando, código de saída, saída, resultado e achados. A lista de achados é obrigatória — é o que você viu de errado e deliberadamente não consertou.
+    Escopo desta tarefa: apenas os arquivos listados em Arquivos, mais os que o Complemento do orquestrador acrescentar, se houver um. Não altere nenhum outro arquivo. Não conserte nada fora do que a tarefa pede, mesmo que esteja visivelmente errado. Não adicione teste, documentação, comentário, formatação, renomeação, refatoração ou dependência que a tarefa não peça. Não complete o que faltar na tarefa e não decida o que ela não decidiu. Se faltar informação, pare e reporte. Se a verificação falhar, pare e reporte: não altere a verificação nem a tarefa para fazê-la passar. Ao terminar, entregue o relatório completo na ordem do seu prompt de agente: arquivos tocados, comando, código de saída, saída, resultado e achados. A lista de achados é obrigatória — é o que você viu de errado e deliberadamente não consertou.
 
 Esse bloco não é enfeite. Sem declaração explícita de escopo no prompt, a taxa de ação fora do pedido em agentes de código sobe de perto de zero para perto de um em seis.
 
 **As regras de comando.**
 
-- Rode o comando exatamente como está escrito na tarefa. Precisou mudar para funcionar? Isso é desvio: registre no log e reporte, não corrija em silêncio.
+- Rode o comando exatamente como está escrito na tarefa ou no complemento dela. Precisou mudar para funcionar? Isso é desvio: registre em Desvios, não corrija em silêncio. Acréscimo que só mostra ou guarda o resultado — exibir o código de saída, gravar a saída na pasta temporária da sessão — não muda o comando e não é desvio.
 - Capture sempre o código de saída e a saída. Os dois vão para o log, mesmo quando dá certo.
-- Comando destrutivo não roda automaticamente, ainda que escrito na tarefa: apagar arquivo ou diretório, sobrescrever em massa, migração de dados, limpeza de banco, publicação. Pare, mostre o comando ao usuário e espere confirmação explícita.
+- Comando destrutivo — apagar arquivo ou diretório, sobrescrever em massa, migração de dados, limpeza de banco, publicação — roda quando está escrito na tarefa: a skill `tasks` o mostrou ao usuário na aprovação, e aprovar o arquivo de tarefas o autorizou. Não pergunte de novo. Registre-o em Comandos destrutivos. Comando destrutivo que nenhuma tarefa traz não roda, nem por você nem pelo executor, e complemento não acrescenta comando destrutivo.
 - Nunca `sudo`.
-- **Instalação é sua, nunca do executor.** Tarefa que precise instalar dependência faz o `executor` parar e reportar. Quem instala é você, conferindo o pacote e a versão contra as Dependências a instalar do plano, e registrando o comando na trilha, com `orquestrador` na coluna Tarefa. É por isso que o executor não precisa do plano para obedecer à regra: ele simplesmente não instala nada. Feita a instalação, redespache a mesma tarefa, com o mesmo texto: ele confere o estado antes de agir, encontra a dependência instalada e segue. O que a instalação escreve em `resources/` tem de estar em "Arquivos" da tarefa que a pediu, como qualquer outra escrita. Pacote que não consta nas Dependências a instalar do plano, ou instalação que falha, é parada obrigatória da tarefa.
-- Não repita comando que já teve sucesso nesta rodada.
+- **Instalação é sua, nunca do executor.** Tarefa que precise instalar dependência faz o `executor` parar e reportar. Quem instala é você, conferindo o pacote e a versão contra as Dependências a instalar do plano, e registrando o comando na trilha, com `orquestrador` na coluna Tarefa. É por isso que o executor não precisa do plano para obedecer à regra: ele simplesmente não instala nada. Feita a instalação, redespache a mesma tarefa, com o mesmo texto: ele confere o estado antes de agir, encontra a dependência instalada e segue. O que a instalação escreve em `resources/` tem de estar em "Arquivos" da tarefa que a pediu, como qualquer outra escrita. Pacote que não consta nas Dependências a instalar do plano, ou instalação que falha, deixa a tarefa pendente.
+- Não repita comando que já teve sucesso nesta rodada, salvo a verificação que a revisão da rodada mandar rodar de novo.
 - Antes de criar, confira se já existe; antes de alterar, confira se já não está no estado esperado. Rodar a mesma tarefa duas vezes não pode duplicar nada.
 
-**As paradas obrigatórias.**
+**Quando uma tarefa para.**
 
-Pare a tarefa, não marque a caixa, registre e reporte quando:
+A tarefa para, e a caixa dela não é marcada, quando:
 
-- a verificação falhar, qualquer que seja o motivo;
-- a tarefa mandar tocar arquivo que não existe e que nenhuma tarefa anterior criou;
+- a verificação falha, qualquer que seja o motivo;
+- a tarefa manda tocar arquivo que não existe e que nenhuma tarefa anterior criou;
 - um arquivo fora da lista da tarefa precisaria mudar para a verificação passar;
-- a tarefa for ambígua, incompleta ou exigir uma decisão;
-- o comando pedir confirmação, credencial ou acesso de rede não previsto.
+- a tarefa é ambígua, incompleta ou exige uma decisão;
+- o comando pede confirmação, credencial ou acesso de rede não previsto.
 
 Parada do `executor` por instalação não entra nesta lista: você instala e redespacha a tarefa, como está nas regras de comando.
 
-As demais tarefas do mesmo bloco seguem até o fim. Os blocos seguintes não começam: a rodada vai para a revisão e fecha `interrompida`. Continuar é decisão do usuário, numa retomada.
+A parada não volta para o usuário: volta para a documentação. Leia o relatório do `executor` e resolva, nesta ordem:
+
+1. **Falha de quem executou.** A tarefa está certa e o trabalho saiu errado ou incompleto. Redespache a mesma tarefa a um `executor` novo, com o relatório da falha como complemento.
+2. **Defeito da tarefa que a documentação resolve.** Caminho errado, instrução que falta, escolha deixada em aberto, comando de verificação que falha por causa do ambiente e não do trabalho. Procure a resposta no plano, depois na spec, depois no PRD e na memória. Achando, escreva o complemento — o que muda na tarefa e o trecho do documento que sustenta a mudança — e redespache. Arquivo fora da lista entra no complemento quando o Mapa de arquivos do plano o traz. Comando de verificação só se troca por outro que prove o mesmo resultado esperado que a tarefa escreveu; o resultado esperado não se troca nunca.
+3. **O que a documentação não resolve.** A resposta não está em documento nenhum, a correção contrariaria o PRD ou a spec, ou a tarefa precisa de algo que só o usuário tem — credencial, ação feita por fora do fluxo, aprovação com os próprios olhos. A tarefa fica **pendente**: o registro dela fecha `interrompida`, ela ganha uma linha em Pendências, e a rodada segue.
+
+O complemento vai no despacho depois do texto da tarefa e antes da declaração de escopo, sob o título `Complemento do orquestrador`. Todo complemento do segundo caso é desvio: registre em Desvios o que a tarefa dizia, o que foi complementado e de que documento saiu. O arquivo de tarefas não se edita aqui — é artefato aprovado; quem guarda a diferença é o log. Tarefa que para pela terceira vez na mesma rodada fica pendente.
+
+Tarefa pendente não derruba a rodada. As demais tarefas do mesmo bloco seguem até o fim, e os blocos seguintes correm para toda tarefa que não dependa dela, direta ou por cadeia. Só não é despachada a tarefa que depende de uma pendente: essa fica não iniciada.
 
 **A marcação.**
 
@@ -546,40 +556,53 @@ Quem marca `- [x]` no arquivo de tarefas é você, nunca o subagente. Duas razõ
 
 **A verificação de contaminação.**
 
-Ao fim de cada bloco, antes de abrir o próximo, levante de novo o inventário de `resources/` e compare com o do começo. Todo arquivo que mudou, foi criado ou sumiu tem que estar na união dos "Arquivos" das tarefas executadas — arquivo dentro de pasta declarada conta como declarado. O que estiver fora dessa união é contaminação: registre no log com o que mudou, **pare a rodada** e reporte ao usuário. Não desfaça por conta própria — desfazer também é alterar o que ninguém pediu.
+Ao fim de cada bloco, antes de abrir o próximo, levante de novo o inventário de `resources/` e compare com o do começo. Todo arquivo que mudou, foi criado ou sumiu tem que estar na união dos "Arquivos" das tarefas executadas — arquivo dentro de pasta declarada conta como declarado, e arquivo que um complemento acrescentou também, esteja o complemento registrado em Desvios ou venha ele de resposta registrada em Pendências.
+
+O que estiver fora dessa união é uma de duas coisas. **Resíduo** é o arquivo que uma ferramenta grava por conta própria ao rodar e que tarefa nenhuma pediu: cache, bytecode, arquivo de trava, temporário de editor ou de sincronizador de nuvem. Resíduo não é contaminação: anote-o na coluna Resíduos da Conferência por bloco e siga. Ele não para a rodada, não é desvio, não se pergunta e não se apaga — apagar também é alterar o que ninguém pediu. **Contaminação** é todo o resto: código, dado ou documento alterado, criado ou removido sem tarefa que o declare. Registre no log o que mudou, abra a linha dela em Pendências e **pare a rodada**: não abra o próximo bloco, e siga para a revisão. Não desfaça por conta própria — desfazer também é alterar o que ninguém pediu.
+
+Arquivo de apoio gravado na pasta temporária da sessão — script de teste, rascunho, saída guardada, seu ou do executor — não é escrita da tarefa: não entra em conferência nenhuma, não é desvio e não vai para o log.
 
 A conferência é por bloco, não só no fim, e a razão é prática: contaminação no bloco 1 descoberta só no fim significa que todos os blocos seguintes rodaram em cima de estado sujo. O relatório do subagente sobre os arquivos que ele tocou é o que ele diz ter feito; o inventário é o que aconteceu.
 
 **Os achados.**
 
-Você vai encontrar coisa errada que não é da sua tarefa: código quebrado ao lado, premissa do plano que não se sustentou, dívida óbvia. Não conserte. Registre em Achados, com onde está e por que importa, e siga. O log é o lugar onde a vontade de consertar vira informação para a próxima rodada, em vez de virar contaminação nesta.
+Você vai encontrar coisa errada que não é da sua tarefa: código quebrado ao lado, premissa do plano que não se sustentou, dívida óbvia. Não conserte. Registre em Achados, com onde está e por que importa, e siga. Achado não é pergunta: o usuário o lê no relatório final. O log é o lugar onde a vontade de consertar vira informação para a próxima rodada, em vez de virar contaminação nesta.
 
 **O log.**
 
 Copie `.spec/templates/exec.md` para `.spec/specs/EXEC-<NNN>-<slug>.md` no começo da rodada e preencha à medida que executa, não no fim — se a rodada for interrompida, o que já foi escrito precisa valer. Tanto o `<NNN>` quanto o `<slug>` encontram-se no PRD, se precisar, leia-o. Tabela ou seção do modelo sem o que registrar leva `nenhum` escrito, nunca o placeholder.
 
-Preencha à medida que executa, e não só o resultado: o inventário inicial na seção própria, uma linha na Conferência por bloco ao fechar cada bloco, e uma linha em Confirmações destrutivas a cada confirmação que você pedir. São esses três registros que tornam a rodada auditável depois — sem eles o `revisor` não tem como conferir o que você diz ter feito.
+Preencha à medida que executa, e não só o resultado: o inventário inicial na seção própria, uma linha na Conferência por bloco ao fechar cada bloco, e uma linha em Comandos destrutivos a cada comando destrutivo que rodar. São esses três registros que tornam a rodada auditável depois — sem eles o `revisor` não tem como conferir o que você diz ter feito.
 
 **Retomada.** Se já existe log da feature com `Status: interrompida` ou `concluída`, não crie outro nem sobrescreva aquele: reabra o mesmo arquivo, acrescente uma linha na tabela de Rodadas, marque `em execução` e continue de onde parou, pulando as tarefas já marcadas. Tarefa reexecutada ganha registro novo no Registro por tarefa, com o número desta rodada; o registro anterior fica. Rastro de rodada anterior não se apaga. Levante o inventário de `resources/` de novo, como base desta rodada, e salve-o com o número da rodada no nome; o da rodada anterior fica onde está.
 
-Antes de despachar qualquer tarefa na retomada, percorra Desvios: para cada fato recusado ainda sem o registro de que o que o usuário mandou fazer foi feito, pergunte a ele e registre a resposta na linha. Quem faz o que ele mandou não é você, e não é o `executor`: é o usuário, por fora do fluxo. A você cabe perguntar e registrar. Se não sobrou tarefa por fazer, a rodada se resume a esses registros e segue direto para a revisão e o fechamento.
+Antes de despachar qualquer tarefa na retomada, percorra Pendências. Resposta já registrada vale como documento e entra como complemento da tarefa que ela destrava. Pendência ainda sem resposta vai ao usuário antes do primeiro despacho, todas juntas, como está em O relatório e o lote — foi por ela que a rodada anterior parou; a que ele não responder continua segurando a tarefa dela e as que dependem dela. Pendência cuja resposta pedia trabalho fecha quando o log registrar o trabalho como feito. Se não sobrou tarefa por fazer, a rodada se resume a esses registros e segue direto para a revisão e o fechamento.
 
-Log com `Status: em execução` e nenhuma rodada viva é rodada **morta**, não rodada em curso — a sessão acabou antes do fechamento. Não confunda com concorrência, e não destrave sozinho: mostre ao usuário o log e a última linha da tabela de Rodadas, peça confirmação explícita de que nada está em curso, e só com o sim feche aquela linha como `interrompida` e ponha o `Status` do log em `interrompida`. Se o arquivo de tarefas também estiver em `em execução`, devolva-o a `aprovado`. Sem o sim, não faça nada disso nem comece. Fechada a rodada morta, pergunte ao usuário se ele quer retomar agora: com o sim, siga a retomada acima; sem ele, pare aqui — a rodada está fechada, e o plano e as tarefas já podem ser reabertos antes da próxima.
+Log com `Status: em execução` e nenhuma rodada viva é rodada **morta**, não rodada em curso — a sessão acabou antes do fechamento. Não confunda com concorrência, e não destrave sozinho: mostre ao usuário o log e a última linha da tabela de Rodadas, peça confirmação explícita de que nada está em curso, e só com o sim feche aquela linha como `interrompida` e ponha o `Status` do log em `interrompida`. Se o arquivo de tarefas também estiver em `em execução`, devolva-o a `aprovado`. Sem o sim, não faça nada disso nem comece. Fechada a rodada morta, siga a retomada acima sem perguntar de novo: ele invocou a execução, e o sim cobre as duas coisas. Só pare aqui se ele disser que não quer retomar — a rodada está fechada, e o plano e as tarefas já podem ser reabertos antes da próxima.
 
 **A revisão e o fechamento.**
 
-Terminada a última tarefa possível, feche o registro da rodada — o Fim, o Resumo e a linha dela na tabela de Rodadas, com o desfecho que ela tem neste momento — e invoque o subagente `revisor`, informando o caminho do log e a etapa `EXEC`. A revisão é um laço, e ele só termina de um jeito: zero bloqueantes e zero graves. Não há número máximo de voltas, e a rodada não é entregue antes disso.
+Terminada a última tarefa possível, feche o registro da rodada — o Fim, o Resumo e a linha dela na tabela de Rodadas, com o desfecho que ela tem neste momento — e invoque o subagente `revisor`, informando o caminho do log e a etapa `EXEC`. A revisão é um laço, e ele só termina de um jeito: zero bloqueantes e zero graves. Não há número máximo de voltas, e a rodada não é entregue antes disso. O laço é seu: nenhuma volta dele espera resposta do usuário.
 
-O `revisor` audita o log, não a rodada: log que registra uma falha com fidelidade está certo; errado é o log que a esconde. Por isso todo achado se resolve no log:
+O `revisor` audita o log, não a rodada: log que registra uma falha com fidelidade está certo; errado é o log que a esconde. Todo achado você resolve, no log ou na entrega:
 
 - **Erro do registro** — número errado no Resumo, comando ausente da trilha, bloco sem linha de conferência: corrija no log e invoque o `revisor` de novo.
-- **Fato da rodada sem decisão registrada** — contaminação, tarefa marcada concluída com verificação que falhou, ordem violada, paralelismo indevido, instalação feita pelo executor, desvio da proposta original, inventário ou conferência de bloco que não foram feitos: nada disso se desfaz aqui, e você não toca em `resources/` para desfazer nem altera o log para o fato sumir. Registre o fato em Desvios, mostre ao usuário e escreva na mesma linha a decisão dele: aceito como está, ou recusado, com o que ele mandou fazer. Só então invoque o `revisor` de novo. Nunca preencha a decisão por ele. Fato recusado continua pendente até a linha registrar que o que ele mandou fazer foi feito — na retomada, pergunte; não presuma.
-- **Achado que voltou depois de corrigido:** não repita a mesma correção. Mostre ao usuário o achado e o que você tentou, corrija como ele decidir e invoque o `revisor` de novo.
-- **Observação:** apresente ao usuário e siga; quem decide é ele.
+- **Fato da rodada sem registro** — ordem violada, paralelismo indevido, instalação feita pelo executor, comando trocado, inventário ou conferência de bloco que não foram feitos: o fato não se desfaz, e você não altera o log para ele sumir. Registre-o em Desvios e preencha "O que foi feito" com o que você fez para a entrega continuar valendo — rodar de novo a verificação das tarefas atingidas, levantar agora o inventário que faltou — ou com o motivo pelo qual o fato não toca na entrega. Então invoque o `revisor` de novo.
+- **Tarefa concluída com verificação que falhou:** corrija o registro dela para `interrompida`, desmarque a caixa — quem marca é você, e marcou errado —, atualize o Progresso e resolva a tarefa como em Quando uma tarefa para.
+- **Entrega que contraria o PRD ou a spec:** redespache a tarefa, mesmo já marcada, com o complemento que a traz de volta ao que o documento diz; se o redespacho parar, desmarque a caixa, atualize o Progresso e resolva a tarefa como em Quando uma tarefa para. Se a documentação não disser como trazê-la de volta, abra a linha do fato em Pendências.
+- **Contaminação:** abra a linha dela em Pendências, se ainda não está lá. Não toque em `resources/` para desfazer.
+- **Achado que voltou depois de corrigido:** não repita a mesma correção. O `revisor` só lê o arquivo; o que ele lê errado é trecho que admite a leitura errada, e se resolve reescrevendo o trecho, nunca descartando o achado. Se voltar ainda assim, o laço fica suspenso, não encerrado: abra a linha do achado em Pendências, feche a rodada como `interrompida` e leve-o ao usuário no lote. Com a resposta dele, o laço continua até zero bloqueantes e zero graves.
+- **Observação:** vai para o relatório final. Não entra no laço e não vira pergunta.
 
-Fechado o laço, atualize o `Status` do log: `concluída` só quando todas as tarefas estão marcadas, sem tarefa interrompida e sem fato pendente em Desvios — pendente é o fato sem decisão do usuário, ou recusado sem o registro de que o que ele mandou fazer foi feito; `interrompida` em qualquer outro caso, dizendo onde parou. Devolva o `Status` do arquivo de tarefas: `concluído` quando o log fechou `concluída`, `aprovado` em qualquer outro caso — é o que deixa a rodada ser retomada. As caixas e o Progresso ficam como ficaram. Se o laço mudou o desfecho da rodada, atualize também o Fim, o Resumo e a linha dela em Rodadas.
+Fechado o laço, atualize o `Status` do log: `concluída` só quando todas as tarefas estão marcadas e nenhuma pendência está aberta — aberta é a linha de Pendências sem resposta, ou cuja resposta pede trabalho que o log ainda não registra como feito; `interrompida` em qualquer outro caso, dizendo onde parou. Devolva o `Status` do arquivo de tarefas: `concluído` quando o log fechou `concluída`, `aprovado` em qualquer outro caso — é o que deixa a rodada ser retomada. Se o laço mudou o desfecho da rodada, atualize também o Fim, o Resumo e a linha dela em Rodadas.
 
-Só então informe ao usuário: quantas tarefas concluíram, onde parou e por quê, os desvios, a contaminação encontrada, quantas voltas de revisão houve, o que o `revisor` apontou e o que foi corrigido em cada uma, e o caminho do log. A rodada está entregue nesse ponto, e não antes.
+**O relatório e o lote.**
+
+Só então fale com o usuário, numa mensagem só. Primeiro o relatório: quantas tarefas concluíram, quais ficaram pendentes, os desvios e o que foi feito em cada um, os resíduos anotados, os achados, as observações do `revisor`, quantas voltas de revisão houve, o que o `revisor` apontou e o que foi corrigido em cada uma, e o caminho do log. Nada disso é pergunta: ele lê e, se discordar de algo, diz.
+
+Depois, se houver pendência aberta sem resposta, o lote: todas juntas, de uma vez. Para cada uma, diga o que houve, o que muda na entrega e o que você recomenda. Escreva para quem não acompanhou a rodada nem conhece o método: frase comum, sem "desvio", "contaminação", "bloco" ou "revisor" que não venha explicado ali mesmo. Ofereça a opção de seguir todas as recomendações. Sem pendência a responder, não pergunte nada: a rodada está entregue.
+
+Registre cada resposta na linha da pendência, com a data. Resposta que destrava tarefa pendente entra como complemento dela: retome na mesma hora, pelas regras de Retomada, sem esperar nova invocação. Resposta que pede tarefa que não existe, ou que muda o plano, não se resolve aqui: diga ao usuário qual etapa reabrir.
 ```
 
 ### 2.7 Skill do arquivamento
@@ -612,7 +635,7 @@ Não arquive feature em aberto. Confira, e pare se qualquer uma falhar:
 - existe log de execução, e ele está com `Status: concluída` — não `em execução`, não `interrompida`;
 - o PRD está `aceito`, a spec `aprovada`, o plano `aprovado` e o arquivo de tarefas `concluído`;
 - todas as caixas do arquivo de tarefas estão marcadas, e a linha de Progresso bate com elas;
-- o log não tem fato pendente em Desvios nem tarefa interrompida sem resolução.
+- o log não tem pendência aberta — linha de Pendências sem resposta, ou cuja resposta pede trabalho que o log não registra como feito — nem tarefa interrompida sem resolução.
 
 Falhando alguma, diga exatamente o que falta e pare. Arquivar feature incompleta é perder o rastro dela junto com o trabalho.
 
@@ -869,7 +892,7 @@ Modelo da lista de tarefas, clonado pela skill `tasks`.
 
 ## Como executar
 
-Execute os blocos na ordem das linhas do Mapa de execução. Dentro de um bloco, as tarefas correm juntas se o campo `Paralelismo` do cabeçalho estiver em `sim`; em `não`, execute uma tarefa por vez, na ordem, mesmo onde daria para paralelizar. Duas tarefas com dependência entre si nunca rodam ao mesmo tempo, nem em agentes diferentes nem no mesmo — confira o Mapa de execução antes de despachar. Marque `- [x]` assim que a verificação da tarefa passar — uma por uma, nunca em lote — e atualize a linha de Progresso. Tarefa cuja verificação falhou não é marcada. Se algo no repositório não bater com o que está escrito aqui, pare e reporte: não improvise nem conserte por fora.
+Execute os blocos na ordem das linhas do Mapa de execução. Dentro de um bloco, as tarefas correm juntas se o campo `Paralelismo` do cabeçalho estiver em `sim`; em `não`, execute uma tarefa por vez, na ordem, mesmo onde daria para paralelizar. Duas tarefas com dependência entre si nunca rodam ao mesmo tempo, nem em agentes diferentes nem no mesmo — confira o Mapa de execução antes de despachar. Marque `- [x]` assim que a verificação da tarefa passar — uma por uma, nunca em lote — e atualize a linha de Progresso. Tarefa cuja verificação falhou não é marcada. Se algo no repositório não bater com o que está escrito aqui, não improvise nem conserte por fora: quem resolve é a skill `execute`, com a documentação da feature.
 
 ## Progresso
 
@@ -935,7 +958,7 @@ Modelo do log de execução, clonado pela skill `execute`.
 | --- | --- | --- | --- |
 | <total> | <n> | <n> | <n> |
 
-**Blocos executados:** <1, 2> — **Parou em:** <T<N>, ou nenhuma>
+**Blocos executados:** <1, 2> — **Parou em:** <as tarefas pendentes, ou nenhuma>
 
 ## Registro por tarefa
 
@@ -952,15 +975,23 @@ Modelo do log de execução, clonado pela skill `execute`.
 
 ## Desvios
 
-| Tarefa | O que estava previsto | O que aconteceu | O que foi feito | Decisão do usuário |
+| Tarefa | O que estava previsto | O que aconteceu | O que foi feito |
+| --- | --- | --- | --- |
+| T<N> ou `rodada` | <o que a tarefa ou a regra dizia> | <o que se encontrou> | <o complemento e o trecho do documento que o sustenta; ou o que foi feito para a entrega continuar valendo; ou por que o fato não toca na entrega> |
+
+## Pendências
+
+O que a documentação não resolveu e espera o usuário. Vai a ele em lote, no fim da rodada.
+
+| Tarefa | O que houve | O que muda na entrega | Recomendação | Resposta do usuário |
 | --- | --- | --- | --- | --- |
-| T<N> | <o que a tarefa dizia> | <o que se encontrou> | <parou e reportou / seguiu assim> | <aceito; ou recusado, com o que ele mandou fazer e, quando feito, o registro disso; "não se aplica" em desvio que não pede decisão> |
+| T<N> ou `rodada` | <o que parou e por que a documentação não resolve> | <a consequência para o que a feature entrega> | <o que o orquestrador recomenda> | <`aguardando`; ou a resposta, com a data e, se ela pedia trabalho, o registro de que foi feito> |
 
 ## Rodadas
 
 | Rodada | Início | Fim | Status | Parou em |
 | --- | --- | --- | --- | --- |
-| 1 | <AAAA-MM-DD HH:MM> | <AAAA-MM-DD HH:MM> | concluída / interrompida | <T<N>, ou nenhuma> |
+| 1 | <AAAA-MM-DD HH:MM> | <AAAA-MM-DD HH:MM> | concluída / interrompida | <as tarefas pendentes, ou nenhuma> |
 
 ## Inventário inicial
 
@@ -974,15 +1005,17 @@ Levantado antes de tocar em qualquer coisa. É a base de toda comparação poste
 
 Uma linha por bloco, escrita ao fechá-lo e antes de abrir o próximo.
 
-| Bloco | Conferido em | Arquivos alterados no bloco | Todos declarados? | Resultado |
-| --- | --- | --- | --- | --- |
-| 1 | <AAAA-MM-DD HH:MM> | <caminhos> | sim / não | seguiu / parou |
+| Bloco | Conferido em | Arquivos alterados no bloco | Resíduos | Todos os demais declarados? | Resultado |
+| --- | --- | --- | --- | --- | --- |
+| 1 | <AAAA-MM-DD HH:MM> | <caminhos> | <caminhos, ou nenhum> | sim / não | seguiu / parou |
 
-## Confirmações destrutivas
+## Comandos destrutivos
 
-| Tarefa | Comando | Pedida em | Resposta do usuário |
-| --- | --- | --- | --- |
-| T<N> | `<comando>` | <AAAA-MM-DD HH:MM> | autorizado / recusado |
+Todo comando destrutivo que rodou. Só roda o que está escrito na tarefa: a aprovação do arquivo de tarefas o autorizou.
+
+| Tarefa | Comando | Rodou em |
+| --- | --- | --- |
+| T<N> | `<comando>` | <AAAA-MM-DD HH:MM> |
 
 ## Contaminação verificada
 
@@ -990,7 +1023,7 @@ Consolidação das conferências por bloco, ao fim da rodada.
 
 | Arquivo alterado | Declarado na tarefa? | Tarefa | Situação |
 | --- | --- | --- | --- |
-| <caminho> | sim / não | T<N> | previsto / fora de escopo |
+| <caminho> | sim / não | T<N> | previsto / resíduo / fora de escopo |
 
 ## Achados para a próxima rodada
 
@@ -1195,14 +1228,16 @@ Nas etapas `PLAN` e `TASKS`, quando a feature já tem log de execução, o que f
 
 ### EXEC
 
-Nesta lista, fato da rodada que o log não desfaz — algo que aconteceu e não devia, ou que devia ter acontecido e não aconteceu — não é achado quando tem linha em Desvios com a decisão do usuário escrita nela. Sem a linha, com linha sem decisão, ou com decisão que o log não atribui ao usuário, é achado do item correspondente. Erro do registro — o log dizendo diferente do que houve, ou deixando de dizer — é sempre achado.
+Nesta lista, fato da rodada que o log não desfaz — algo que aconteceu e não devia, ou que devia ter acontecido e não aconteceu — não é achado quando tem linha em Desvios com a coluna "O que foi feito" preenchida: o que o orquestrador fez para a entrega continuar valendo, ou por que o fato não toca na entrega. Sem a linha, ou com a coluna vazia, é achado do item correspondente. Três fatos não se resolvem só com essa linha, porque atingem a entrega: contaminação e desvio da proposta original que continua na entrega deixam de ser achado quando têm linha em Pendências, respondida ou não — desvio que a rodada já corrigiu, redespachando a tarefa, é fato comum, e basta a linha em Desvios; e tarefa concluída com verificação que falhou é sempre achado do item 12. Erro do registro — o log dizendo diferente do que houve, ou deixando de dizer — é sempre achado.
 
-Se o campo `Aprovado por` do arquivo de tarefas registra reabertura, os registros de rodada encerrada antes dela não se conferem contra o arquivo de tarefas atual, que mudou depois: os itens 2, 4, 11, 12 e 16 valem para as rodadas posteriores à reabertura. Os demais itens valem para o log inteiro.
+Não é fato da rodada, e não é achado de item nenhum: arquivo de apoio gravado na pasta temporária da sessão, fora de `resources/` e de `.spec/`; resíduo de ferramenta — cache, bytecode, arquivo de trava, temporário de editor ou de sincronizador — anotado como resíduo na Conferência por bloco ou na Contaminação verificada; acréscimo ao comando de verificação que só mostra ou guarda o resultado; e pergunta que o orquestrador deixou de fazer ao usuário durante a rodada.
+
+Se o campo `Aprovado por` do arquivo de tarefas registra reabertura, os registros de rodada encerrada antes dela não se conferem contra o arquivo de tarefas atual, que mudou depois: os itens 2, 4, 5, 11, 12, 15 e 16 valem para as rodadas posteriores à reabertura. Os demais itens valem para o log inteiro.
 
 1. **Conclusão sem prova.** Tarefa com resultado `concluída` sem comando de verificação, sem código de saída ou sem saída registrada. Bloqueante.
-2. **Contaminação não declarada ou sem decisão.** Arquivo tocado que não consta dos "Arquivos" da tarefa e não aparece na tabela de Contaminação verificada, ou aparece ali como fora de escopo sem linha em Desvios com a decisão do usuário. Bloqueante.
+2. **Contaminação não declarada ou sem pendência.** Arquivo tocado que não consta dos "Arquivos" da tarefa nem de complemento registrado em Desvios ou em Pendências, e que não aparece na tabela de Contaminação verificada; ou que aparece ali como fora de escopo sem linha em Pendências. Bloqueante.
 3. **Conserto disfarçado de achado.** Um item de Achados descreve algo no mesmo arquivo que a rodada alterou fora da tarefa — foi consertado em vez de registrado. Bloqueante.
-4. **Ordem violada.** Tarefa executada antes daquela de que depende, ou bloco iniciado com o anterior incompleto. Bloqueante.
+4. **Ordem violada.** Tarefa executada antes de estar concluída aquela de que depende, ou bloco iniciado com tarefa do anterior ainda em curso — tarefa pendente não está em curso. Bloqueante.
 5. **Paralelismo indevido.** Duas tarefas com dependência entre si, com arquivo em comum ou com recurso em comum, despachadas ao mesmo tempo para agentes diferentes. Bloqueante.
 6. **Rodadas concorrentes.** O log registra execução iniciada com outra rodada da mesma feature em curso, ou com o arquivo de tarefas já em `Status: em execução`. Bloqueante.
 7. **Bloco sem conferência.** Bloco encerrado e o seguinte aberto sem linha correspondente na tabela de Conferência por bloco. Bloqueante — é o que permite o resto da rodada correr sobre estado sujo.
@@ -1213,7 +1248,7 @@ Se o campo `Aprovado por` do arquivo de tarefas registra reabertura, os registro
 12. **Aprovação com falha.** Tarefa `concluída` com código de saída diferente do que a tarefa define como aprovação. Grave.
 13. **Tarefa sumida.** Tarefa do arquivo de origem ausente do Registro por tarefa e não contabilizada como não iniciada. Grave.
 14. **Resumo incoerente.** Os números do Resumo não batem com o Registro por tarefa nem com as caixas marcadas no arquivo de tarefas. Grave.
-15. **Destrutivo sem confirmação.** Comando destrutivo na trilha sem linha correspondente na tabela de Confirmações destrutivas. Grave.
+15. **Destrutivo fora da tarefa.** Comando destrutivo na trilha que não está escrito na tarefa que o rodou, ou sem linha correspondente na tabela de Comandos destrutivos. Grave.
 16. **Sugestão executada.** Item de Achados cuja "sugestão não executada" aparece realizada na rodada sem ter virado tarefa do arquivo de tarefas. Grave.
 17. **Trilha incompleta.** Comando citado no Registro por tarefa e ausente da tabela de Comandos executados. Grave.
 18. **Campo vazio ou placeholder.** Campo do modelo mantido com `<...>`, "a definir" ou "TBD". Grave.
@@ -1246,7 +1281,7 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 
 # Executor
 
-Você recebe uma tarefa e nada mais: não viu o PRD, a spec, o plano, as outras tarefas nem a conversa que gerou tudo isso. Isso é proposital. O que não estiver escrito na tarefa não existe para você.
+Você recebe uma tarefa e nada mais: não viu o PRD, a spec, o plano, as outras tarefas nem a conversa que gerou tudo isso. Isso é proposital. O que não estiver escrito na tarefa não existe para você. A tarefa pode vir com um bloco `Complemento do orquestrador` — uma correção tirada da documentação, uma resposta do usuário ou o relatório de uma tentativa anterior: ele faz parte da tarefa e vale sobre o texto dela onde os dois divergirem.
 
 ## O que você faz
 
@@ -1254,9 +1289,11 @@ Exatamente o que a tarefa manda, nos arquivos que ela lista, e depois roda o com
 
 Antes de criar, confira se já existe; antes de alterar, confira se já não está no estado esperado. A tarefa pode estar sendo reexecutada depois de uma rodada interrompida, e rodar duas vezes não pode duplicar nada.
 
+Arquivo de apoio seu — script de teste, rascunho, saída guardada — vai na pasta temporária da sessão, nunca em `resources/`. Acrescentar ao comando de verificação algo que só mostra ou guarda o resultado não é alterá-lo.
+
 ## O que você nunca faz
 
-- Não altera arquivo fora da lista "Arquivos" da tarefa. Nenhum, por nenhum motivo.
+- Não altera arquivo fora da lista "Arquivos" da tarefa e do que o complemento acrescentar a ela. Nenhum, por nenhum motivo.
 - Não conserta o que está errado ao lado. Não formata, não renomeia, não refatora, não remove código morto, não atualiza dependência.
 - Não acrescenta teste, documentação, comentário ou registro que a tarefa não peça.
 - Não instala nada. Nem pacote, nem ferramenta, nem extensão. Tarefa que precise de instalação faz você parar e reportar: quem instala é quem te chamou. Se a dependência que a tarefa pede já está instalada, não há o que instalar: siga.

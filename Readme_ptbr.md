@@ -74,13 +74,21 @@ Derivado, e ainda assim opcional: o arquivo de tarefas carrega um campo `Paralel
 
 O pesadelo do fluxo é o agente fazer o que ninguém pediu. A defesa é em quatro camadas, e é literal.
 
-**Isolamento.** Toda tarefa roda no subagente `executor`, mesmo quando é a única do bloco. Ele recebe o texto da tarefa e nada mais: não vê o PRD, a spec, o plano, as outras tarefas nem a conversa. O que não está escrito na tarefa não existe para ele. Quem orquestra não executa.
+**Isolamento.** Toda tarefa roda no subagente `executor`, mesmo quando é a única do bloco. Ele recebe o texto da tarefa — e, quando a tarefa parou antes, o complemento que o orquestrador tirou da documentação — e nada mais: não vê o PRD, a spec, o plano, as outras tarefas nem a conversa. O que não está escrito ali não existe para ele. Quem orquestra não executa.
 
 **Declaração de escopo literal.** Todo despacho termina com o mesmo bloco, copiado sem adaptar: apenas os arquivos listados, nada de consertar o que está errado ao lado, nada de teste, documentação, formatação ou refatoração não pedidos, e verificação que falha é parada — nunca ajuste da verificação. Isso não é enfeite: sem declaração explícita de escopo no prompt, a taxa de ação fora do pedido em agentes de código sobe de perto de zero para perto de um em seis.
 
-**Prova por inventário.** Antes de começar, a execução registra caminho, tamanho e data de todo arquivo em `resources/`, e guarda essa lista num arquivo próprio. Ao fim de **cada bloco** — não só no fim da rodada — ela compara. Tudo que mudou tem de estar na união dos arquivos declarados nas tarefas executadas. O relatório do subagente é o que ele diz ter feito; o inventário é o que aconteceu.
+**Prova por inventário.** Antes de começar, a execução registra caminho, tamanho e data de todo arquivo em `resources/`, e guarda essa lista num arquivo próprio. Ao fim de **cada bloco** — não só no fim da rodada — ela compara. Tudo que mudou tem de estar na união dos arquivos declarados nas tarefas executadas. O relatório do subagente é o que ele diz ter feito; o inventário é o que aconteceu. O que uma ferramenta grava por conta própria — cache, bytecode, temporário de sincronizador — é resíduo: fica anotado e a rodada segue. Contaminação é código, dado ou documento alterado sem tarefa que o declare, e essa para a rodada.
 
 **A válvula.** O executor vai ver coisa errada que não é dele. Não conserta: registra em **Achados**, com onde está e por que importa, marcado como não executado. É onde a vontade de consertar vira insumo para a próxima rodada em vez de estrago nesta. O `revisor` audita exatamente isso — achado descrevendo algo no mesmo arquivo que a rodada alterou fora da tarefa é conserto disfarçado, e é bloqueante.
+
+## A execução não pergunta
+
+Você aprovou o PRD, a spec, o plano e as tarefas, e cada um passou pelo revisor. A execução existe para entregar o que eles decidiram, não para devolver a decisão a você. Durante a rodada o orquestrador não pergunta nada: aprovar o arquivo de tarefas autorizou o que está escrito nele, inclusive os comandos destrutivos e os gastos, que a skill `tasks` lista à parte na hora da aprovação.
+
+Tarefa que para volta para a documentação, não para você. Se quem executou errou, a tarefa é redespachada. Se o defeito é da tarefa — caminho errado, instrução que falta, verificação que falha por causa do ambiente —, o orquestrador busca a resposta no plano, na spec, no PRD e na memória, escreve o complemento e redespacha, deixando o rastro em Desvios. Fica pendente o que nenhum documento responde, o que contrariaria o PRD ou a spec, o que depende de algo que só você tem, e a tarefa que parou três vezes na mesma rodada. E tarefa pendente não derruba a rodada: tudo o que não depende dela roda até o fim.
+
+No fim vem um relatório e, se sobrou pendência, um lote só: o que houve, o que muda na entrega e a recomendação, em linguagem comum, com a opção de seguir todas as recomendações. Pergunta cuja resposta não muda a entrega não é feita.
 
 ## O revisor
 
@@ -94,11 +102,11 @@ E ele serve porque é cego: quem escreveu o artefato tinha a conversa inteira no
 
 O que a skill não corrige sozinha chega a você como pergunta ou como bloqueio, nunca como artefato com defeito dentro. São até três casos: achado que depende de resposta sua; achado que voltou depois de corrigido; e achado que nasce no artefato de origem — esse bloqueia a etapa até a origem ser consertada, porque artefato já aprovado a skill não edita.
 
-Na execução, o revisor audita o log, não a rodada: log que registra uma falha com fidelidade está certo, errado é o log que a esconde. Fato que o log não desfaz — contaminação, ordem violada, instalação feita pelo executor — vai para Desvios com a sua decisão escrita na linha, e a rodada só fecha `concluída` sem fato pendente: sem decisão sua, ou recusado e ainda não resolvido.
+Na execução, o revisor audita o log, não a rodada: log que registra uma falha com fidelidade está certo, errado é o log que a esconde. Fato que o log não desfaz — ordem violada, instalação feita pelo executor, comando trocado — vai para Desvios com o que o orquestrador fez para a entrega continuar valendo, e o laço se fecha sem esperar você. Viram pendência a contaminação, a entrega que contraria o PRD ou a spec sem que a documentação diga como consertar, e o achado que volta depois de corrigido; a rodada só fecha `concluída` sem pendência aberta.
 
 A severidade é do item, não do revisor: cada item da lista traz a sua, para que zero bloqueantes e zero graves seja o mesmo critério em toda volta. Observação fica fora do laço: chega a você, que decide.
 
-**Desvio da proposta original.** Cada auditoria confere o artefato contra o antecessor imediato, e é de etapa em etapa que a feature vira outra coisa sem ninguém ter decidido. Por isso, no plano, nas tarefas e na execução, o revisor lê também o PRD e a spec, e acusa como bloqueante o que contraria a Decisão, o Escopo ou o Fora de escopo do PRD, ou uma premissa da tabela de Viabilidade verificada — a menos que o próprio artefato registre o desvio.
+**Desvio da proposta original.** Cada auditoria confere o artefato contra o antecessor imediato, e é de etapa em etapa que a feature vira outra coisa sem ninguém ter decidido. Por isso, no plano, nas tarefas e na execução, o revisor lê também o PRD e a spec, e acusa como bloqueante o que contraria a Decisão, o Escopo ou o Fora de escopo do PRD, ou uma premissa da tabela de Viabilidade verificada — a menos que o próprio artefato registre o desvio. Na execução, registrar não basta: o desvio que a documentação não diz como consertar vira pendência e espera a sua resposta.
 
 ## Os portões
 
@@ -118,16 +126,16 @@ No arquivamento, o `archive` relê o que a feature ensinou e propõe o que sobe.
 
 ## O arquivamento
 
-O `archive` não toca em `resources/`. Ele confere o portão de fechamento — log `concluída`, artefatos aprovados, todas as caixas marcadas, nenhum fato pendente —, **move** os artefatos da feature da raiz de `.spec/specs/` para `.spec/specs/archive/<NNN>-<slug>/`, escreve ali o README com a memória da feature, e propõe o que dela sobe para a memória do projeto. Não apaga nada.
+O `archive` não toca em `resources/`. Ele confere o portão de fechamento — log `concluída`, artefatos aprovados, todas as caixas marcadas, nenhuma pendência aberta —, **move** os artefatos da feature da raiz de `.spec/specs/` para `.spec/specs/archive/<NNN>-<slug>/`, escreve ali o README com a memória da feature, e propõe o que dela sobe para a memória do projeto. Não apaga nada.
 
 Feature abandonada também se arquiva, com menos artefatos do que os cinco, desde que o README da pasta registre por que foi abandonada e que estágios nunca existiram. Abandono com rastro é legítimo; abandono silencioso não.
 
 ## Recuperação
 
-A execução se recusa a começar se já houver rodada em curso — dois orquestradores na mesma feature corrompem o trabalho um do outro. Mas log em `Status: em execução` sem rodada viva é rodada **morta**, não rodada em curso: a skill mostra o log ao usuário, pede confirmação de que nada está rodando, fecha aquela linha como `interrompida` e pergunta se você quer retomar agora; com o seu sim, retoma, pulando as tarefas já marcadas. Rastro de rodada anterior nunca se apaga — a retomada acrescenta uma linha na tabela de Rodadas.
+A execução se recusa a começar se já houver rodada em curso — dois orquestradores na mesma feature corrompem o trabalho um do outro. Mas log em `Status: em execução` sem rodada viva é rodada **morta**, não rodada em curso: a skill mostra o log ao usuário, pede confirmação de que nada está rodando e, com o sim, fecha aquela linha como `interrompida` e retoma, pulando as tarefas já marcadas. Rastro de rodada anterior nunca se apaga — a retomada acrescenta uma linha na tabela de Rodadas.
 
 Por isso o `executor` confere estado antes de agir: antes de criar, se já existe; antes de alterar, se já não está como deveria. Uma tarefa pode estar sendo reexecutada depois de uma interrupção, e rodar duas vezes não pode duplicar nada.
 
 ## A regra que quase todo mundo quebra
 
-Durante a execução você vai descobrir que uma etapa estava errada. Quando acontecer, **pare e suba**: conserte no artefato de origem e refaça o que dele depende. Consertar direto no código "só desta vez" é o ponto exato em que SDD vira documentação morta — e aí você pagou o overhead sem receber o benefício.
+Durante a execução você vai descobrir que uma etapa estava errada. Quando o erro é do caminho — um arquivo, uma instrução, um comando — e o documento de cima diz o certo, a execução o contorna e deixa o rastro no log. Quando nenhum documento diz o certo, **pare e suba**: reabra o plano ou as tarefas, conserte lá e refaça o que disso depende — e, se o que não se sustenta é a decisão do PRD ou a spec, isso é feature nova, não remendo. Consertar direto no código "só desta vez" é o ponto exato em que SDD vira documentação morta — e aí você pagou o overhead sem receber o benefício.

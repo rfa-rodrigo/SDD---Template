@@ -74,13 +74,21 @@ Derived, and still optional: the task file carries a `Paralelismo` (parallelism)
 
 The nightmare of the flow is the agent doing what nobody asked for. The defense has four layers, and it is literal.
 
-**Isolation.** Every task runs in the `executor` subagent, even when it is the only one in the block. It receives the task's text and nothing else: it does not see the PRD, the spec, the plan, the other tasks or the conversation. What is not written in the task does not exist for it. Whoever orchestrates does not execute.
+**Isolation.** Every task runs in the `executor` subagent, even when it is the only one in the block. It receives the task's text — and, when the task has stopped before, the complement the orchestrator drew from the documentation — and nothing else: it does not see the PRD, the spec, the plan, the other tasks or the conversation. What is not written there does not exist for it. Whoever orchestrates does not execute.
 
 **Literal scope statement.** Every dispatch ends with the same block, copied without adapting: only the listed files, no fixing what is wrong next door, no test, documentation, formatting or refactoring that was not requested, and a failing verification is a stop — never an adjustment of the verification. This is not decoration: without an explicit scope statement in the prompt, the rate of out-of-scope action in coding agents rises from close to zero to close to one in six.
 
-**Proof by inventory.** Before starting, the execution records path, size and date of every file in `resources/`, and keeps that list in its own file. At the end of **each block** — not only at the end of the run — it compares. Everything that changed has to be in the union of the files declared in the executed tasks. The subagent's report is what it says it did; the inventory is what happened.
+**Proof by inventory.** Before starting, the execution records path, size and date of every file in `resources/`, and keeps that list in its own file. At the end of **each block** — not only at the end of the run — it compares. Everything that changed has to be in the union of the files declared in the executed tasks. The subagent's report is what it says it did; the inventory is what happened. What a tool writes on its own — cache, bytecode, a sync client's temporary file — is residue: it is noted and the run goes on. Contamination is code, data or a document changed with no task declaring it, and that one stops the run.
 
 **The valve.** The executor will see wrong things that are not its own. It does not fix them: it records them in **Achados** (findings), with where it is and why it matters, marked as not executed. That is where the urge to fix becomes input for the next run instead of damage in this one. The `revisor` audits exactly that — a finding describing something in the same file the run changed outside the task is a disguised fix, and it is blocking.
+
+## Execution does not ask
+
+You approved the PRD, the spec, the plan and the tasks, and each one went through the reviewer. Execution exists to deliver what they decided, not to hand the decision back to you. During the run the orchestrator asks nothing: approving the task file authorized what is written in it, including the destructive commands and the spending, which the `tasks` skill lists separately at approval time.
+
+A task that stops goes back to the documentation, not to you. If whoever executed it got it wrong, the task is dispatched again. If the defect is in the task — a wrong path, a missing instruction, a verification that fails because of the environment —, the orchestrator looks for the answer in the plan, the spec, the PRD and the memory, writes the complement and dispatches again, leaving the trail in **Desvios** (deviations). What stays pending is what no document answers, what would contradict the PRD or the spec, what depends on something only you have, and the task that stopped three times in the same run. And a pending task does not bring the run down: everything that does not depend on it runs to the end.
+
+At the end comes a report and, if anything is left pending, a single batch: what happened, what changes in the delivery and the recommendation, in plain language, with the option of following all the recommendations. A question whose answer does not change the delivery is not asked.
 
 ## The reviewer
 
@@ -94,11 +102,11 @@ And it works because it is blind: whoever wrote the artifact had the whole conve
 
 What the skill cannot fix on its own reaches you as a question or as a block, never as an artifact with a defect inside. There are up to three cases: a finding that depends on an answer from you; a finding that came back after being fixed; and a finding that originates in the source artifact — that one blocks the stage until the source is fixed, because the skill does not edit an artifact that has already been approved.
 
-In the execution, the reviewer audits the log, not the run: a log that records a failure faithfully is correct; the wrong one is the log that hides it. A fact the log cannot undo — contamination, violated order, an installation done by the executor — goes to **Desvios** (deviations) with your decision written on the line, and the run only closes as `concluída` (completed) with no pending fact: none without your decision, and none refused and not yet resolved.
+In the execution, the reviewer audits the log, not the run: a log that records a failure faithfully is correct; the wrong one is the log that hides it. A fact the log cannot undo — violated order, an installation done by the executor, a swapped command — goes to **Desvios** (deviations) with what the orchestrator did to keep the delivery valid, and the loop closes without waiting for you. What becomes a pending item is contamination, a delivery that contradicts the PRD or the spec when the documentation does not say how to fix it, and a finding that comes back after being fixed; the run only closes as `concluída` (completed) with no pending item open.
 
 Severity belongs to the item, not to the reviewer: each item on the list carries its own, so that zero blocking and zero serious is the same criterion in every round. An observation stays outside the loop: it reaches you, and you decide.
 
-**Deviation from the original proposal.** Each audit checks the artifact against its immediate predecessor, and it is from stage to stage that the feature turns into something else without anyone having decided so. That is why, in the plan, in the tasks and in the execution, the reviewer also reads the PRD and the spec, and reports as blocking whatever contradicts the Decision, the Scope or the Out of scope of the PRD, or a premise in the "Viabilidade verificada" (verified feasibility) table — unless the artifact itself records the deviation.
+**Deviation from the original proposal.** Each audit checks the artifact against its immediate predecessor, and it is from stage to stage that the feature turns into something else without anyone having decided so. That is why, in the plan, in the tasks and in the execution, the reviewer also reads the PRD and the spec, and reports as blocking whatever contradicts the Decision, the Scope or the Out of scope of the PRD, or a premise in the "Viabilidade verificada" (verified feasibility) table — unless the artifact itself records the deviation. In the execution, recording is not enough: a deviation the documentation does not say how to fix becomes a pending item and waits for your answer.
 
 ## The gates
 
@@ -118,16 +126,16 @@ At archiving, `archive` rereads what the feature taught and proposes what goes u
 
 ## Archiving
 
-`archive` does not touch `resources/`. It checks the closing gate — log `concluída`, artifacts approved, every box checked, no pending fact —, **moves** the feature's artifacts from the root of `.spec/specs/` to `.spec/specs/archive/<NNN>-<slug>/`, writes there the README with the feature's memory, and proposes what goes up from it to the project's memory. It deletes nothing.
+`archive` does not touch `resources/`. It checks the closing gate — log `concluída`, artifacts approved, every box checked, no pending item open —, **moves** the feature's artifacts from the root of `.spec/specs/` to `.spec/specs/archive/<NNN>-<slug>/`, writes there the README with the feature's memory, and proposes what goes up from it to the project's memory. It deletes nothing.
 
 An abandoned feature is also archived, with fewer artifacts than the five, as long as the README of the folder records why it was abandoned and which stages never existed. Abandonment with a trail is legitimate; silent abandonment is not.
 
 ## Recovery
 
-The execution refuses to start if there is already a run in progress — two orchestrators on the same feature corrupt each other's work. But a log in `Status: em execução` (running) with no live run is a **dead** run, not a run in progress: the skill shows the log to the user, asks for confirmation that nothing is running, closes that line as `interrompida` (interrupted) and asks whether you want to resume now; with your yes, it resumes, skipping the tasks already checked. The trail of an earlier run is never erased — resuming adds a line to the Rodadas (runs) table.
+The execution refuses to start if there is already a run in progress — two orchestrators on the same feature corrupt each other's work. But a log in `Status: em execução` (running) with no live run is a **dead** run, not a run in progress: the skill shows the log to the user, asks for confirmation that nothing is running and, with the yes, closes that line as `interrompida` (interrupted) and resumes, skipping the tasks already checked. The trail of an earlier run is never erased — resuming adds a line to the Rodadas (runs) table.
 
 That is why the `executor` checks state before acting: before creating, whether it already exists; before changing, whether it is not already as it should be. A task may be re-executed after an interruption, and running twice cannot duplicate anything.
 
 ## The rule almost everyone breaks
 
-During execution you will discover that a step was wrong. When that happens, **stop and go up**: fix it in the source artifact and redo what depends on it. Fixing it directly in the code "just this once" is the exact point where SDD becomes dead documentation — and then you have paid the overhead without getting the benefit.
+During execution you will discover that a step was wrong. When the error is in the path — a file, an instruction, a command — and the document above says what is right, the execution works around it and leaves the trail in the log. When no document says what is right, **stop and go up**: reopen the plan or the tasks, fix it there and redo what depends on it — and, if what does not hold is the PRD's decision or the spec, that is a new feature, not a patch. Fixing it directly in the code "just this once" is the exact point where SDD becomes dead documentation — and then you have paid the overhead without getting the benefit.
