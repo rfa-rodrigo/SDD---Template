@@ -1,96 +1,49 @@
-# SETUP — estrutura de spec-driven development
-Autor: Rodrigo Figueiredo Abdo
+#!/usr/bin/env python3
+"""Instalador do fluxo SDD.
 
-Instruções para o agente. Execute na raiz do projeto atual.
+Uso, de dentro da pasta do projeto:
 
-**Regras de execução:**
+    python3 instalar.py
 
-1. Copie o conteúdo dos blocos **literalmente**. Não parafraseie, não resuma, não traduza, não "melhore" o texto. Os placeholders entre `<>` ficam como estão — quem preenche é o usuário.
-2. **Nunca sobrescreva** arquivo que já exista. Se existir, pule e registre.
-3. Ao final, relate o que foi criado e o que foi pulado, e nada além disso.
+ou, de qualquer lugar, informando a pasta:
 
+    python3 instalar.py /caminho/do/projeto
+
+Na primeira vez ele instala o método; se o método já está na pasta, ele oferece atualizar.
+Só usa a biblioteca padrão do Python. Este arquivo é a fonte única do método: o texto das
+skills, dos modelos, dos agentes e da trava está embutido aqui, e é daqui que ele sai.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+VERSAO_MINIMA = (3, 8)
+
+PASTAS = [
+    ".claude/skills",
+    ".claude/agents",
+    ".claude/hooks",
+    ".spec/specs/archive",
+    ".spec/shared",
+    ".spec/templates",
+    "resources",
+]
+PASTA_CICLICA = "resources/archive"
+SOBRAS = [".claude/skills/pdr", ".spec/templates/pdr.md"]
+TRAVA = ".claude/hooks/sdd_trava.py"
+ARTEFATO = re.compile(r"^(PRD|SPEC|PLAN|TASKS|EXEC)-\d+.*\.md$")
+EM_EXECUCAO = re.compile(r"^\s*-\s*\*\*Status:\*\*[\s`*]*em execução", re.M | re.I)
+
+# Arquivos do método. A instalação cria os que faltam; a atualização sobrescreve os que mudaram.
+ARQUIVOS = {}
+
+ARQUIVOS['.claude/skills/prd/SKILL.md'] = r'''---
+name: prd
+description: "Conduz a entrevista de decisão de produto e escreve o Product Requirements Document (PRD) da feature em `.spec/specs/`. Use SOMENTE quando o usuário invocar esta skill explicitamente. Nunca dispare porque uma decisão de produto surgiu na conversa, porque o usuário mencionou que precisa decidir algo, ou porque parece útil: o portão é o usuário invocar o comando."
 ---
 
-## 0. Pré-fase — conferir o `CLAUDE.md`
-
-Antes de qualquer outra coisa, verifique se existe um `CLAUDE.md` na raiz do projeto.
-
-Se existir, siga para a seção 1.
-
-Se não existir, pare e informe o usuário: o `CLAUDE.md` carrega as diretrizes de comportamento e é lido na abertura da sessão, e só nela — colocá-lo agora não tem efeito sobre esta sessão, seria preciso encerrar e reabrir. Pergunte se ele prefere parar o setup para colocar o arquivo e reabrir a sessão, ou continuar mesmo assim. Espere a resposta: não escolha por ele e não trate silêncio como resposta.
-
----
-
-## 1. Estrutura de pastas e Fluxo
-
-Crie as pastas abaixo, se ainda não existirem. Não crie nenhum arquivo ainda — isso vem nas seções seguintes.
-
-```
-projeto/
-├── .claude/
-│   ├── skills/
-│   └── agents/
-├── .spec/
-│   ├── specs/
-│   │   └── archive/
-│   ├── shared/
-│   └── templates/
-└── resources/
-    └── archive/        só em projeto com trabalho cíclico
-```
-
-Antes de criar as pastas, pergunte ao usuário se o projeto tem trabalho cíclico: a mesma tarefa repetida de tempos em tempos sobre arquivos diferentes. Espere a resposta: não escolha por ele e não trate silêncio como resposta. Se tiver, crie também `resources/archive/`; se não tiver, não crie.
-
-`.spec/specs/` guarda **uma feature por vez**. Concluída, ela é arquivada e a raiz volta a ficar vazia. Duas features abertas ali é erro, não paralelismo.
-
-`resources/` é a raiz do código, é onde as informações externas serão armazenadas.
-
-`resources/archive/` só existe em projeto com trabalho cíclico. É onde ficam guardados os arquivos dos ciclos já feitos: terminado um ciclo, o usuário move para lá os arquivos daquele ciclo, e `resources/` fica pronto para o próximo. Quem move é sempre o usuário — nenhuma skill do fluxo move ou arquiva nada ali. Em projeto sem trabalho cíclico, `resources/` é fixo e a pasta não existe. Não confundir com `.spec/specs/archive/`, que guarda os artefatos das features.
-
-Não crie pasta que ninguém use — toda pasta acima tem dono declarado neste documento.
-
-### Fluxo
-
-`PRD -> Spec -> Plan -> Task -> Execute -> Archive`
-
----
-
-## 2. Skills
-
-As seis skills do fluxo são escritas por você, aqui, a partir dos blocos das subseções 2.2 a 2.7. Não instale nada e não dependa de nenhuma ferramenta de terceiro: uma skill é um arquivo, e a 2.1 diz exatamente qual.
-
-### 2.1 O contrato do arquivo de skill
-
-Cada uma das seis skills é um único arquivo, em `.claude/skills/<nome>/SKILL.md`, com esta forma:
-
-```
----
-name: <nome>
-description: "<o texto literal dado na subseção da skill>"
----
-
-<o bloco da subseção, copiado literalmente>
-```
-
-Três regras, e nenhuma delas é opcional:
-
-1. O `name` é o nome da skill, igual ao da pasta: `prd`, `spec`, `plan`, `tasks`, `execute`, `archive`.
-2. A `description` é o texto literal que cada subseção fornece, entre aspas duplas, nas seis. Não redija a sua. As aspas não são enfeite: três das descrições têm dois-pontos no meio do texto, e sem elas o cabeçalho deixa de ser YAML válido e a skill pode não carregar. Nenhuma das seis tem aspas nem barra invertida, então o texto entra entre as aspas sem escape e sem alteração. É a `description` que decide quando a skill dispara, e todas as seis dizem a mesma coisa por escrito: só por invocação explícita do usuário. Esse é o portão do fluxo — uma skill que dispara porque o assunto surgiu na conversa começa a entrevistar, planejar ou executar sem ninguém ter pedido.
-3. O corpo é o bloco da subseção, copiado literalmente, pela regra de execução 1 deste documento. Não parafraseie, não resuma, não reorganize.
-
-Se você conhece alguma ferramenta de criação de skills, não a use aqui. Elas costumam orientar descrições agressivas, para a skill disparar sempre que puder — o oposto exato do que estas seis precisam.
-
-### 2.2 Skill do PRD
-
-Primeira etapa do fluxo. Crie `.claude/skills/prd/SKILL.md` conforme o contrato da 2.1, com esta `description`:
-
-```
-Conduz a entrevista de decisão de produto e escreve o Product Requirements Document (PRD) da feature em `.spec/specs/`. Use SOMENTE quando o usuário invocar esta skill explicitamente. Nunca dispare porque uma decisão de produto surgiu na conversa, porque o usuário mencionou que precisa decidir algo, ou porque parece útil: o portão é o usuário invocar o comando.
-```
-
-E com o bloco abaixo como corpo, copiado literalmente:
-
-```
 **O que ela faz.** Conduz uma conversa com o usuário e, no fim, escreve um Product Requirements Document (PRD) — o documento que registra a decisão de produto que está sendo tomada: o que será feito e por quê. Ela não escreve código, não altera nada em `resources/`, e não produz nenhum artefato além do PRD.
 
 **Quando dispara.** Só quando o usuário a invoca explicitamente. A `description` deve dizer isso com todas as letras, para o modelo não começar a entrevistar ninguém porque o assunto surgiu na conversa.
@@ -118,6 +71,8 @@ Não escreva o PRD antes da aprovação. Apresente na conversa, em texto, o que 
 
 Recebido o sim: copie `.spec/templates/prd.md` para `.spec/specs/PRD-<NNN>-<slug>.md` e preencha a cópia. `<NNN>` é o ID da feature, sempre pergunte ao usuário. Antes de aceitar o número, liste `.spec/specs/` **e** `.spec/specs/archive/`: número de feature não se reaproveita, e a pasta de specs fica vazia depois de cada arquivamento — quem só olha ali não enxerga nenhuma feature já fechada. Se o número pedido aparecer em qualquer um dos dois, recuse e proponha o próximo livre. `<slug>` é a feature em três a cinco palavras, minúsculas, separadas por hífen. É ele que todos os artefatos seguintes e a pasta arquivada repetem, sem alteração — escolha pensando em quem vai procurar a feature depois. O modelo em `.spec/templates/` nunca é editado.
 
+A seção Pedido original leva as palavras do usuário, copiadas da conversa sem resumir, sem corrigir e sem interpretar: o pedido que abriu a feature e cada resposta dele que fixou uma premissa, junto com a pergunta a que ela responde — um "sim" ou "a segunda" não diz nada a quem não viu a conversa. É contra ela que o `revisor-premissas` confere o PRD, e ele não vê a conversa. Na reabertura, acrescente ali o pedido de correção, também literal, sem apagar o que já estava.
+
 Preencha todos os campos do modelo. Campo que você não consegue preencher é pergunta que faltou fazer: volte e pergunte, não escreva "a definir". Tabela ou seção do modelo sem o que registrar leva `nenhum` escrito, nunca o placeholder.
 
 **Régua do conteúdo.**
@@ -134,35 +89,31 @@ Releia o que escreveu procurando quatro defeitos: campo com placeholder ou "a de
 
 **A revisão.**
 
-Escrito o arquivo e feita a autorrevisão, invoque o subagente `revisor`, informando o caminho do PRD e a etapa `PRD`. Ele lê o arquivo, o modelo e a memória do projeto, procura defeitos numa lista fechada e devolve achados por severidade — corrigir não é função dele. A revisão é um laço, e ele só termina de um jeito: o `revisor` devolvendo zero bloqueantes e zero graves. Corrija os bloqueantes e os graves e invoque o `revisor` de novo — cada volta é uma invocação nova; ele não lembra da anterior, e é isso que a faz valer. Não há número máximo de voltas.
+Escrito o arquivo e feita a autorrevisão, invoque os dois subagentes de revisão, informando a cada um o caminho do PRD e a etapa `PRD`: o `revisor`, que confere a adequação do conteúdo, e o `revisor-premissas`, que confere se o PRD respeita o pedido original do usuário e a memória do projeto. Eles leem o arquivo e as origens dele, procuram defeitos numa lista fechada e devolvem achados por severidade — corrigir não é função deles. A revisão é um laço, e ele só termina de um jeito: os dois devolvendo zero bloqueantes e zero graves sobre a mesma versão do arquivo. Corrija os bloqueantes e os graves e invoque os dois de novo — qualquer correção muda o arquivo, e revisão de versão anterior não vale para a atual. Cada volta é uma invocação nova; eles não lembram da anterior, e é isso que a faz valer. Não há número máximo de voltas, e a regra geral do `CLAUDE.md` de parar depois de duas falhas não vale para este laço, e não altere o arquivo enquanto um deles estiver lendo.
+
+A trava do projeto confere isso por código: ela registra o veredito de cada revisor junto com a versão do arquivo que ele leu, e nega a mudança de `Status` enquanto os dois não tiverem zero bloqueantes e zero graves na versão que está no arquivo.
 
 Enquanto houver bloqueante ou grave, o artefato não é entregue: não peça a revisão do usuário e não promova o `Status`. Não adianta apresentar ao autor um artefato que se sabe estar com defeito.
 
 Dois casos você não corrige sozinho, e nenhum deles encerra o laço com defeito dentro:
 
-- **O achado depende de uma resposta do usuário.** Pergunte, corrija com a resposta e invoque o `revisor` de novo.
-- **O achado voltou depois de corrigido.** Não repita a mesma correção: mostre ao usuário o achado e o que você tentou, corrija como ele decidir e invoque o `revisor` de novo. O `revisor` só lê o arquivo; o que ele lê errado é trecho que admite a leitura errada, e se resolve reescrevendo o trecho, nunca descartando o achado.
+- **O achado depende de uma resposta do usuário.** Pergunte, corrija com a resposta e invoque os dois revisores de novo.
+- **O achado voltou depois de corrigido.** Não repita a mesma correção: mostre ao usuário o achado e o que você tentou, corrija como ele decidir e invoque os dois revisores de novo. Revisor só lê o arquivo; o que ele lê errado é trecho que admite a leitura errada, e se resolve reescrevendo o trecho, nunca descartando o achado.
 
 Observação não entra no laço: você apresenta e o usuário decide.
 
-Com zero bloqueantes e zero graves, informe o caminho do arquivo, quantas voltas houve, o que o `revisor` apontou e o que foi corrigido em cada uma, e peça a revisão do usuário.
+Com zero bloqueantes e zero graves, informe o caminho do arquivo, quantas voltas houve, o que cada revisor apontou e o que foi corrigido em cada uma, e peça a revisão do usuário.
 
 **A aprovação.**
 
 O PRD nasce `proposto` e é a spec que exige `aceito`. Quem promove é você, e só depois de o usuário aprovar em palavras: mude o `Status` para `aceito`, ou para `rejeitado` se ele recusar — PRD `rejeitado` não segue adiante: ou é reaberto e corrigido, ou a feature é arquivada como abandonada. Nunca promova por conta própria, nunca trate silêncio como aprovação, e nunca deixe o arquivo em `proposto` depois de um sim — é esse campo, e não a memória da conversa, que a etapa seguinte lê. Se, em vez de aprovar, o usuário pedir mudança, faça a mudança e rode a revisão de novo, até zero bloqueantes e zero graves, antes de pedir a aprovação outra vez.
-```
+'''
 
-### 2.3 Skill das especificações
+ARQUIVOS['.claude/skills/spec/SKILL.md'] = r'''---
+name: spec
+description: "Produz a especificação técnica (SPEC) de uma feature a partir de um PRD com Status aceito, pesquisando a internet e provando viabilidade antes de propor. Use SOMENTE quando o usuário invocar esta skill explicitamente, passando o ID da feature. Nunca dispare por conta própria depois de um PRD aprovado."
+---
 
-Segunda etapa do fluxo. Crie `.claude/skills/spec/SKILL.md` conforme o contrato da 2.1, com esta `description`:
-
-```
-Produz a especificação técnica (SPEC) de uma feature a partir de um PRD com Status aceito, pesquisando a internet e provando viabilidade antes de propor. Use SOMENTE quando o usuário invocar esta skill explicitamente, passando o ID da feature. Nunca dispare por conta própria depois de um PRD aprovado.
-```
-
-E com o bloco abaixo como corpo, copiado literalmente:
-
-```
 **O que ela faz.** Parte de um PRD aprovado e produz a especificação técnica da funcionalidade: entradas, saídas, comportamento esperado e critérios de aceitação objetivos. O PRD decidiu o quê e por quê; a spec fixa o como, com rigor suficiente para que quem for implementar não precise decidir nada sozinho. Ela não escreve código e não altera `resources/`.
 
 **Quando dispara.** Só quando o usuário a invoca explicitamente, passando o número do PRD de origem. A `description` deve dizer isso.
@@ -229,36 +180,32 @@ Releia procurando: campo com placeholder; critério subjetivo; entrada sem caso 
 
 **A revisão.**
 
-Escrita a spec e feita a autorrevisão, invoque o subagente `revisor`, informando o caminho do arquivo e a etapa `SPEC`. A revisão é um laço, e ele só termina de um jeito: o `revisor` devolvendo zero bloqueantes e zero graves. Corrija os bloqueantes e os graves e invoque o `revisor` de novo — cada volta é uma invocação nova; ele não lembra da anterior, e é isso que a faz valer. Não há número máximo de voltas.
+Escrita a spec e feita a autorrevisão, invoque os dois subagentes de revisão, informando a cada um o caminho do arquivo e a etapa `SPEC`: o `revisor`, que confere a adequação do conteúdo, e o `revisor-premissas`, que confere se a spec respeita o PRD e a memória do projeto. Eles leem o arquivo e as origens dele, procuram defeitos numa lista fechada e devolvem achados por severidade — corrigir não é função deles. A revisão é um laço, e ele só termina de um jeito: os dois devolvendo zero bloqueantes e zero graves sobre a mesma versão do arquivo. Corrija os bloqueantes e os graves e invoque os dois de novo — qualquer correção muda o arquivo, e revisão de versão anterior não vale para a atual. Cada volta é uma invocação nova; eles não lembram da anterior, e é isso que a faz valer. Não há número máximo de voltas, e a regra geral do `CLAUDE.md` de parar depois de duas falhas não vale para este laço, e não altere o arquivo enquanto um deles estiver lendo.
+
+A trava do projeto confere isso por código: ela registra o veredito de cada revisor junto com a versão do arquivo que ele leu, e nega a mudança de `Status` enquanto os dois não tiverem zero bloqueantes e zero graves na versão que está no arquivo.
 
 Enquanto houver bloqueante ou grave, o artefato não é entregue: não peça a revisão do usuário e não promova o `Status`. Não adianta apresentar ao autor um artefato que se sabe estar com defeito.
 
 Três casos você não corrige sozinho, e nenhum deles encerra o laço com defeito dentro:
 
-- **O achado depende de uma resposta do usuário.** Pergunte, corrija com a resposta e invoque o `revisor` de novo.
-- **O achado voltou depois de corrigido.** Não repita a mesma correção: mostre ao usuário o achado e o que você tentou, corrija como ele decidir e invoque o `revisor` de novo. O `revisor` só lê o arquivo; o que ele lê errado é trecho que admite a leitura errada, e se resolve reescrevendo o trecho, nunca descartando o achado.
+- **O achado depende de uma resposta do usuário.** Pergunte, corrija com a resposta e invoque os dois revisores de novo.
+- **O achado voltou depois de corrigido.** Não repita a mesma correção: mostre ao usuário o achado e o que você tentou, corrija como ele decidir e invoque os dois revisores de novo. Revisor só lê o arquivo; o que ele lê errado é trecho que admite a leitura errada, e se resolve reescrevendo o trecho, nunca descartando o achado.
 - **O achado nasce no artefato de origem.** Ele se conserta lá, e você não edita artefato já aprovado. A etapa fica bloqueada: deixe este arquivo em `rascunho`, não peça aprovação, e diga ao usuário qual artefato de origem, qual seção e qual defeito. Corrigida a origem, a etapa é invocada de novo, retoma este mesmo arquivo e a auditoria recomeça do zero.
 
 Observação não entra no laço: você apresenta e o usuário decide.
 
-Com zero bloqueantes e zero graves, informe o caminho do arquivo, quantas voltas houve, o que o `revisor` apontou e o que foi corrigido em cada uma, e peça a revisão do usuário.
+Com zero bloqueantes e zero graves, informe o caminho do arquivo, quantas voltas houve, o que cada revisor apontou e o que foi corrigido em cada uma, e peça a revisão do usuário.
 
 **A aprovação.**
 
 A spec nasce `rascunho` e o plano exige `aprovada`. Depois de o usuário aprovar em palavras, mude o `Status` para `aprovada`. Nunca promova por conta própria nem trate silêncio como aprovação. Se, em vez de aprovar, o usuário pedir mudança, faça a mudança e rode a revisão de novo, até zero bloqueantes e zero graves, antes de pedir a aprovação outra vez.
-```
+'''
 
-### 2.4 Skill do planejamento
+ARQUIVOS['.claude/skills/plan/SKILL.md'] = r'''---
+name: plan
+description: "Cruza uma SPEC aprovada com o código em `resources/` e escreve o plano de engenharia (PLAN): mapa de arquivos, dependências, efeitos colaterais, etapas, ondas e caminho crítico. Use SOMENTE quando o usuário invocar esta skill explicitamente, passando o ID da feature. Nunca dispare por conta própria depois de uma spec aprovada."
+---
 
-Terceira etapa do fluxo. Crie `.claude/skills/plan/SKILL.md` conforme o contrato da 2.1, com esta `description`:
-
-```
-Cruza uma SPEC aprovada com o código em `resources/` e escreve o plano de engenharia (PLAN): mapa de arquivos, dependências, efeitos colaterais, etapas, ondas e caminho crítico. Use SOMENTE quando o usuário invocar esta skill explicitamente, passando o ID da feature. Nunca dispare por conta própria depois de uma spec aprovada.
-```
-
-E com o bloco abaixo como corpo, copiado literalmente:
-
-```
 **O que ela faz.** Cruza uma spec aprovada com o código que existe em `resources/` e produz a estratégia de engenharia: que arquivos serão criados, alterados ou removidos; que dependências serão instaladas; que efeitos colaterais a mudança provoca na arquitetura; e quais etapas precisam ser feitas, em que ordem, quais dependem de quais e quais podem correr juntas. Ela não escreve código e não altera `resources/`.
 
 **Quando dispara.** Só quando o usuário a invoca explicitamente, passando o ID da feature. A `description` deve dizer isso.
@@ -330,36 +277,32 @@ Releia procurando: etapa sem verificação observável; ciclo no grafo; etapa qu
 
 **A revisão.**
 
-Escrito o plano e feita a autorrevisão, invoque o subagente `revisor`, informando o caminho do arquivo e a etapa `PLAN`. A revisão é um laço, e ele só termina de um jeito: o `revisor` devolvendo zero bloqueantes e zero graves. Corrija os bloqueantes e os graves e invoque o `revisor` de novo — cada volta é uma invocação nova; ele não lembra da anterior, e é isso que a faz valer. Não há número máximo de voltas.
+Escrito o plano e feita a autorrevisão, invoque os dois subagentes de revisão, informando a cada um o caminho do arquivo e a etapa `PLAN`: o `revisor`, que confere a adequação do conteúdo, e o `revisor-premissas`, que confere se o plano respeita o PRD, a spec e a memória do projeto. Eles leem o arquivo e as origens dele, procuram defeitos numa lista fechada e devolvem achados por severidade — corrigir não é função deles. A revisão é um laço, e ele só termina de um jeito: os dois devolvendo zero bloqueantes e zero graves sobre a mesma versão do arquivo. Corrija os bloqueantes e os graves e invoque os dois de novo — qualquer correção muda o arquivo, e revisão de versão anterior não vale para a atual. Cada volta é uma invocação nova; eles não lembram da anterior, e é isso que a faz valer. Não há número máximo de voltas, e a regra geral do `CLAUDE.md` de parar depois de duas falhas não vale para este laço, e não altere o arquivo enquanto um deles estiver lendo.
+
+A trava do projeto confere isso por código: ela registra o veredito de cada revisor junto com a versão do arquivo que ele leu, e nega a mudança de `Status` enquanto os dois não tiverem zero bloqueantes e zero graves na versão que está no arquivo.
 
 Enquanto houver bloqueante ou grave, o artefato não é entregue: não peça a revisão do usuário e não promova o `Status`. Não adianta apresentar ao autor um artefato que se sabe estar com defeito.
 
 Três casos você não corrige sozinho, e nenhum deles encerra o laço com defeito dentro:
 
-- **O achado depende de uma resposta do usuário.** Pergunte, corrija com a resposta e invoque o `revisor` de novo.
-- **O achado voltou depois de corrigido.** Não repita a mesma correção: mostre ao usuário o achado e o que você tentou, corrija como ele decidir e invoque o `revisor` de novo. O `revisor` só lê o arquivo; o que ele lê errado é trecho que admite a leitura errada, e se resolve reescrevendo o trecho, nunca descartando o achado.
+- **O achado depende de uma resposta do usuário.** Pergunte, corrija com a resposta e invoque os dois revisores de novo.
+- **O achado voltou depois de corrigido.** Não repita a mesma correção: mostre ao usuário o achado e o que você tentou, corrija como ele decidir e invoque os dois revisores de novo. Revisor só lê o arquivo; o que ele lê errado é trecho que admite a leitura errada, e se resolve reescrevendo o trecho, nunca descartando o achado.
 - **O achado nasce no artefato de origem.** Ele se conserta lá, e você não edita artefato já aprovado. A etapa fica bloqueada: deixe este arquivo em `rascunho`, não peça aprovação, e diga ao usuário qual artefato de origem, qual seção e qual defeito. Corrigida a origem, a etapa é invocada de novo, retoma este mesmo arquivo e a auditoria recomeça do zero.
 
 Observação não entra no laço: você apresenta e o usuário decide.
 
-Com zero bloqueantes e zero graves, informe o caminho do arquivo, quantas voltas houve, o que o `revisor` apontou e o que foi corrigido em cada uma, e peça a revisão do usuário.
+Com zero bloqueantes e zero graves, informe o caminho do arquivo, quantas voltas houve, o que cada revisor apontou e o que foi corrigido em cada uma, e peça a revisão do usuário.
 
 **A aprovação.**
 
 O plano nasce `rascunho` e as tarefas exigem `aprovado`. Depois de o usuário aprovar em palavras, mude o `Status` para `aprovado`. Nunca promova por conta própria nem trate silêncio como aprovação. Se, em vez de aprovar, o usuário pedir mudança, faça a mudança e rode a revisão de novo, até zero bloqueantes e zero graves, antes de pedir a aprovação outra vez.
-```
+'''
 
-### 2.5 Skill das tarefas
+ARQUIVOS['.claude/skills/tasks/SKILL.md'] = r'''---
+name: tasks
+description: "Traduz um PLAN aprovado numa lista de tarefas atômicas com checkbox (TASKS), cada uma isolada e executável por um agente que não viu mais nada. Use SOMENTE quando o usuário invocar esta skill explicitamente, passando o ID da feature. Nunca dispare por conta própria depois de um plano aprovado."
+---
 
-Quarta etapa do fluxo. Crie `.claude/skills/tasks/SKILL.md` conforme o contrato da 2.1, com esta `description`:
-
-```
-Traduz um PLAN aprovado numa lista de tarefas atômicas com checkbox (TASKS), cada uma isolada e executável por um agente que não viu mais nada. Use SOMENTE quando o usuário invocar esta skill explicitamente, passando o ID da feature. Nunca dispare por conta própria depois de um plano aprovado.
-```
-
-E com o bloco abaixo como corpo, copiado literalmente:
-
-```
 **O que ela faz.** Traduz um plano aprovado numa lista cirúrgica de tarefas atômicas, encadeadas e marcáveis. Cada tarefa é uma instrução isolada de execução: quem for executá-la recebe o texto daquela tarefa e nada mais. Ela não escreve código e não altera `resources/`.
 
 **Não gere uma skill por tarefa.** A entrada da tarefa já é o prompt do executor; uma skill em cima dela seria uma segunda descrição do mesmo trabalho, que diverge com o tempo e polui `.claude/skills/` com arquivos de uso único disputando atenção com os permanentes. O isolamento vem do subagente, não do arquivo. Skill só se justifica para procedimento que se repete entre tarefas e entre features — e essa é permanente, escrita uma vez, referenciada pelas tarefas. Caso seja necessária a criação de uma skill, coloque isso como tarefa.
@@ -442,39 +385,35 @@ Depois percorra bloco a bloco e confira as três, uma de cada vez: nenhuma taref
 
 **A revisão.**
 
-Escrita a lista e feita a autorrevisão, invoque o subagente `revisor`, informando o caminho do arquivo e a etapa `TASKS`. A revisão é um laço, e ele só termina de um jeito: o `revisor` devolvendo zero bloqueantes e zero graves. Corrija os bloqueantes e os graves e invoque o `revisor` de novo — cada volta é uma invocação nova; ele não lembra da anterior, e é isso que a faz valer. Não há número máximo de voltas.
+Escrita a lista e feita a autorrevisão, invoque os dois subagentes de revisão, informando a cada um o caminho do arquivo e a etapa `TASKS`: o `revisor`, que confere a adequação do conteúdo, e o `revisor-premissas`, que confere se as tarefas respeitam o PRD, a spec e o plano. Eles leem o arquivo e as origens dele, procuram defeitos numa lista fechada e devolvem achados por severidade — corrigir não é função deles. A revisão é um laço, e ele só termina de um jeito: os dois devolvendo zero bloqueantes e zero graves sobre a mesma versão do arquivo. Corrija os bloqueantes e os graves e invoque os dois de novo — qualquer correção muda o arquivo, e revisão de versão anterior não vale para a atual. Cada volta é uma invocação nova; eles não lembram da anterior, e é isso que a faz valer. Não há número máximo de voltas, e a regra geral do `CLAUDE.md` de parar depois de duas falhas não vale para este laço, e não altere o arquivo enquanto um deles estiver lendo.
+
+A trava do projeto confere isso por código: ela registra o veredito de cada revisor junto com a versão do arquivo que ele leu, e nega a mudança de `Status` enquanto os dois não tiverem zero bloqueantes e zero graves na versão que está no arquivo.
 
 Enquanto houver bloqueante ou grave, o artefato não é entregue: não peça a revisão do usuário e não promova o `Status`. Não adianta apresentar ao autor um artefato que se sabe estar com defeito.
 
 Três casos você não corrige sozinho, e nenhum deles encerra o laço com defeito dentro:
 
-- **O achado depende de uma resposta do usuário.** Pergunte, corrija com a resposta e invoque o `revisor` de novo.
-- **O achado voltou depois de corrigido.** Não repita a mesma correção: mostre ao usuário o achado e o que você tentou, corrija como ele decidir e invoque o `revisor` de novo. O `revisor` só lê o arquivo; o que ele lê errado é trecho que admite a leitura errada, e se resolve reescrevendo o trecho, nunca descartando o achado.
+- **O achado depende de uma resposta do usuário.** Pergunte, corrija com a resposta e invoque os dois revisores de novo.
+- **O achado voltou depois de corrigido.** Não repita a mesma correção: mostre ao usuário o achado e o que você tentou, corrija como ele decidir e invoque os dois revisores de novo. Revisor só lê o arquivo; o que ele lê errado é trecho que admite a leitura errada, e se resolve reescrevendo o trecho, nunca descartando o achado.
 - **O achado nasce no artefato de origem.** Ele se conserta lá, e você não edita artefato já aprovado. A etapa fica bloqueada: deixe este arquivo em `rascunho`, não peça aprovação, e diga ao usuário qual artefato de origem, qual seção e qual defeito. Corrigida a origem, a etapa é invocada de novo, retoma este mesmo arquivo e a auditoria recomeça do zero.
 
 Observação não entra no laço: você apresenta e o usuário decide.
 
-Com zero bloqueantes e zero graves, informe o caminho do arquivo, quantas voltas houve, o que o `revisor` apontou e o que foi corrigido em cada uma, e peça a revisão do usuário.
+Com zero bloqueantes e zero graves, informe o caminho do arquivo, quantas voltas houve, o que cada revisor apontou e o que foi corrigido em cada uma, e peça a revisão do usuário.
 
 **A aprovação.**
 
 O arquivo de tarefas nasce `rascunho` e a execução exige `aprovado`. Ao pedir a aprovação, liste à parte todo comando destrutivo que as tarefas trazem — apagar arquivo ou diretório, sobrescrever em massa, migração de dados, limpeza de banco, publicação — e todo gasto que elas fazem em serviço pago, ou diga que não há nenhum: aprovar o arquivo é autorizar cada um deles, e a execução não pergunta de novo. Depois de o usuário aprovar em palavras, mude o `Status` para `aprovado`. Nunca promova por conta própria nem trate silêncio como aprovação. Se, em vez de aprovar, o usuário pedir mudança, faça a mudança e rode a revisão de novo, até zero bloqueantes e zero graves, antes de pedir a aprovação outra vez.
-```
+'''
 
-### 2.6 Skill da execução
+ARQUIVOS['.claude/skills/execute/SKILL.md'] = r'''---
+name: execute
+description: "Executa a lista de tarefas de uma feature despachando um subagente executor por tarefa, confere contaminação por inventário e escreve o log EXEC. Esta skill escreve código em `resources/`. Use SOMENTE quando o usuário invocar esta skill explicitamente, passando o ID da feature. Nunca dispare porque o assunto surgiu, porque as tarefas foram aprovadas, ou porque o usuário comentou que quer executar."
+---
 
-Quinta etapa do fluxo. Crie `.claude/skills/execute/SKILL.md` conforme o contrato da 2.1, com esta `description`:
-
-```
-Executa a lista de tarefas de uma feature despachando um subagente executor por tarefa, confere contaminação por inventário e escreve o log EXEC. Esta skill escreve código em `resources/`. Use SOMENTE quando o usuário invocar esta skill explicitamente, passando o ID da feature. Nunca dispare porque o assunto surgiu, porque as tarefas foram aprovadas, ou porque o usuário comentou que quer executar.
-```
-
-E com o bloco abaixo como corpo, copiado literalmente:
-
-```
 **O que ela faz.** Executa a lista de tarefas de uma feature, respeitando os blocos e o paralelismo declarados, e escreve o log da execução. É a única etapa do fluxo que altera `resources/`.
 
-**O objetivo.** A rodada existe para entregar a feature como o PRD e a spec a decidiram. O plano e as tarefas são o caminho até lá, e você tem os quatro documentos e a memória do projeto: o que eles respondem não se pergunta. Durante a rodada você não pergunta nada ao usuário. Pergunta cuja resposta não muda a entrega não se faz nunca; o que muda a entrega e a documentação não responde espera o fim da rodada e vai a ele de uma vez só. Ao aprovar o arquivo de tarefas, o usuário autorizou a execução do que está escrito nele. As únicas perguntas desta skill ficam fora da rodada: a confirmação da rodada morta, antes de começar, e o lote de pendências, depois de terminar ou no começo de uma retomada.
+**O objetivo.** A rodada existe para entregar a feature como o PRD e a spec a decidiram. O plano e as tarefas são o caminho até lá, e você tem os quatro documentos e a memória do projeto: o que eles respondem não se pergunta. Durante a rodada você não pergunta nada ao usuário — nesta skill, isso prevalece sobre as diretrizes gerais do `CLAUDE.md` de perguntar na dúvida e de parar depois de duas falhas. Pergunta cuja resposta não muda a entrega não se faz nunca; o que muda a entrega e a documentação não responde espera o fim da rodada e vai a ele de uma vez só. Ao aprovar o arquivo de tarefas, o usuário autorizou a execução do que está escrito nele. As únicas perguntas desta skill ficam fora da rodada: a confirmação da rodada morta, antes de começar, e o lote de pendências, depois de terminar ou no começo de uma retomada.
 
 **Quando dispara.** Só quando o usuário a invoca explicitamente, passando o ID da feature. Nunca porque o assunto surgiu na conversa, nunca porque o usuário comentou que quer executar. A `description` precisa dizer isso com todas as letras: esta skill escreve código, e o portão é o usuário digitar o comando.
 
@@ -543,7 +482,7 @@ Parada do `executor` por instalação não entra nesta lista: você instala e re
 A parada não volta para o usuário: volta para a documentação. Leia o relatório do `executor` e resolva, nesta ordem:
 
 1. **Falha de quem executou.** A tarefa está certa e o trabalho saiu errado ou incompleto. Redespache a mesma tarefa a um `executor` novo, com o relatório da falha como complemento.
-2. **Defeito da tarefa que a documentação resolve.** Caminho errado, instrução que falta, escolha deixada em aberto, comando de verificação que falha por causa do ambiente e não do trabalho. Procure a resposta no plano, depois na spec, depois no PRD e na memória. Achando, escreva o complemento — o que muda na tarefa e o trecho do documento que sustenta a mudança — e redespache. Arquivo fora da lista entra no complemento quando o Mapa de arquivos do plano o traz. Comando de verificação só se troca por outro que prove o mesmo resultado esperado que a tarefa escreveu; o resultado esperado não se troca nunca.
+2. **Defeito da tarefa que a documentação resolve.** Caminho errado, instrução que falta, escolha deixada em aberto, comando de verificação que falha por causa do ambiente e não do trabalho. Procure a resposta no plano, depois na spec, depois no PRD e na memória. Achando, escreva o complemento — o que muda na tarefa e o trecho do documento que sustenta a mudança — e redespache. Quando o documento diz o que tem de acontecer e só falta um detalhe de forma — o texto de uma mensagem, um nome, um código de saída —, a documentação também resolve: siga o padrão que a spec usa nos casos iguais, e ponha no complemento o trecho que exige e o padrão seguido. Arquivo fora da lista entra no complemento quando o Mapa de arquivos do plano o traz. Comando de verificação só se troca por outro que prove o mesmo resultado esperado que a tarefa escreveu; o resultado esperado não se troca nunca.
 3. **O que a documentação não resolve.** A resposta não está em documento nenhum, a correção contrariaria o PRD ou a spec, ou a tarefa precisa de algo que só o usuário tem — credencial, ação feita por fora do fluxo, aprovação com os próprios olhos. A tarefa fica **pendente**: o registro dela fecha `interrompida`, ela ganha uma linha em Pendências, e a rodada segue.
 
 O complemento vai no despacho depois do texto da tarefa e antes da declaração de escopo, sob o título `Complemento do orquestrador`. Todo complemento do segundo caso é desvio: registre em Desvios o que a tarefa dizia, o que foi complementado e de que documento saiu. O arquivo de tarefas não se edita aqui — é artefato aprovado; quem guarda a diferença é o log. Tarefa que para pela terceira vez na mesma rodada fica pendente.
@@ -574,48 +513,44 @@ Copie `.spec/templates/exec.md` para `.spec/specs/EXEC-<NNN>-<slug>.md` no come�
 
 Preencha à medida que executa, e não só o resultado: o inventário inicial na seção própria, uma linha na Conferência por bloco ao fechar cada bloco, e uma linha em Comandos destrutivos a cada comando destrutivo que rodar. São esses três registros que tornam a rodada auditável depois — sem eles o `revisor` não tem como conferir o que você diz ter feito.
 
-**Retomada.** Se já existe log da feature com `Status: interrompida` ou `concluída`, não crie outro nem sobrescreva aquele: reabra o mesmo arquivo, acrescente uma linha na tabela de Rodadas, marque `em execução` e continue de onde parou, pulando as tarefas já marcadas. Tarefa reexecutada ganha registro novo no Registro por tarefa, com o número desta rodada; o registro anterior fica. Rastro de rodada anterior não se apaga. Levante o inventário de `resources/` de novo, como base desta rodada, e salve-o com o número da rodada no nome; o da rodada anterior fica onde está.
+**Retomada.** Se já existe log da feature com `Status: interrompida` ou `concluída`, não crie outro nem sobrescreva aquele: reabra o mesmo arquivo, marque `em execução`, acrescente uma linha na tabela de Rodadas e continue de onde parou, pulando as tarefas já marcadas e as dispensadas. Tarefa reexecutada ganha registro novo no Registro por tarefa, com o número desta rodada; o registro anterior fica. Rastro de rodada anterior não se apaga. Levante o inventário de `resources/` de novo, como base desta rodada, e salve-o com o número da rodada no nome; o da rodada anterior fica onde está.
 
 Antes de despachar qualquer tarefa na retomada, percorra Pendências. Resposta já registrada vale como documento e entra como complemento da tarefa que ela destrava. Pendência ainda sem resposta vai ao usuário antes do primeiro despacho, todas juntas, como está em O relatório e o lote — foi por ela que a rodada anterior parou; a que ele não responder continua segurando a tarefa dela e as que dependem dela. Pendência cuja resposta pedia trabalho fecha quando o log registrar o trabalho como feito. Se não sobrou tarefa por fazer, a rodada se resume a esses registros e segue direto para a revisão e o fechamento.
 
 Log com `Status: em execução` e nenhuma rodada viva é rodada **morta**, não rodada em curso — a sessão acabou antes do fechamento. Não confunda com concorrência, e não destrave sozinho: mostre ao usuário o log e a última linha da tabela de Rodadas, peça confirmação explícita de que nada está em curso, e só com o sim feche aquela linha como `interrompida` e ponha o `Status` do log em `interrompida`. Se o arquivo de tarefas também estiver em `em execução`, devolva-o a `aprovado`. Sem o sim, não faça nada disso nem comece. Fechada a rodada morta, siga a retomada acima sem perguntar de novo: ele invocou a execução, e o sim cobre as duas coisas. Só pare aqui se ele disser que não quer retomar — a rodada está fechada, e o plano e as tarefas já podem ser reabertos antes da próxima.
 
+Arquivo de tarefas com `Status: em execução` e nenhum log em `em execução` — o log ainda não existe, ou já está `interrompida` ou `concluída` — é a mesma rodada morta: a sessão acabou entre uma escrita e outra. Peça a mesma confirmação explícita de que nada está em curso. Com o sim, se o log está `concluída` e todas as caixas do arquivo de tarefas estão marcadas, ou são de tarefa dispensada, ponha o arquivo de tarefas em `concluído`, diga que não há o que executar e pare. Em qualquer outro caso, devolva o arquivo de tarefas a `aprovado` e siga sem perguntar de novo: sem log, comece a rodada como primeira; com log `interrompida` ou `concluída`, siga a retomada acima. Sem o sim, não faça nada disso nem comece.
+
 **A revisão e o fechamento.**
 
-Terminada a última tarefa possível, feche o registro da rodada — o Fim, o Resumo e a linha dela na tabela de Rodadas, com o desfecho que ela tem neste momento — e invoque o subagente `revisor`, informando o caminho do log e a etapa `EXEC`. A revisão é um laço, e ele só termina de um jeito: zero bloqueantes e zero graves. Não há número máximo de voltas, e a rodada não é entregue antes disso. O laço é seu: nenhuma volta dele espera resposta do usuário.
+Terminada a última tarefa possível, feche o registro da rodada — o Fim, o Resumo e a linha dela na tabela de Rodadas, com o desfecho que ela tem neste momento — e invoque os dois subagentes de revisão, informando a cada um o caminho do log e a etapa `EXEC`: o `revisor`, que audita o registro, e o `revisor-premissas`, que confere se o que a rodada entregou respeita o PRD, a spec, o plano e as tarefas. A revisão é um laço, e ele só termina de um jeito: os dois devolvendo zero bloqueantes e zero graves sobre a mesma versão do log. Qualquer correção muda o log, e revisão de versão anterior não vale para a atual: depois de corrigir, invoque os dois de novo, e não altere o log enquanto um deles estiver lendo. Não há número máximo de voltas, e a regra geral do `CLAUDE.md` de parar depois de duas falhas não vale para este laço, e a rodada não é entregue antes disso. O laço é seu: nenhuma volta dele espera resposta do usuário.
 
-O `revisor` audita o log, não a rodada: log que registra uma falha com fidelidade está certo; errado é o log que a esconde. Todo achado você resolve, no log ou na entrega:
+Os revisores auditam o log, não a rodada: log que registra uma falha com fidelidade está certo; errado é o log que a esconde. Todo achado você resolve, no log ou na entrega:
 
-- **Erro do registro** — número errado no Resumo, comando ausente da trilha, bloco sem linha de conferência: corrija no log e invoque o `revisor` de novo.
-- **Fato da rodada sem registro** — ordem violada, paralelismo indevido, instalação feita pelo executor, comando trocado, inventário ou conferência de bloco que não foram feitos: o fato não se desfaz, e você não altera o log para ele sumir. Registre-o em Desvios e preencha "O que foi feito" com o que você fez para a entrega continuar valendo — rodar de novo a verificação das tarefas atingidas, levantar agora o inventário que faltou — ou com o motivo pelo qual o fato não toca na entrega. Então invoque o `revisor` de novo.
+- **Erro do registro** — número errado no Resumo, comando ausente da trilha, bloco sem linha de conferência: corrija no log e invoque os dois revisores de novo.
+- **Fato da rodada sem registro** — ordem violada, paralelismo indevido, instalação feita pelo executor, comando trocado, inventário ou conferência de bloco que não foram feitos: o fato não se desfaz, e você não altera o log para ele sumir. Registre-o em Desvios e preencha "O que foi feito" com o que você fez para a entrega continuar valendo — rodar de novo a verificação das tarefas atingidas, levantar agora o inventário que faltou — ou com o motivo pelo qual o fato não toca na entrega. Então invoque os dois revisores de novo.
 - **Tarefa concluída com verificação que falhou:** corrija o registro dela para `interrompida`, desmarque a caixa — quem marca é você, e marcou errado —, atualize o Progresso e resolva a tarefa como em Quando uma tarefa para.
-- **Entrega que contraria o PRD ou a spec:** redespache a tarefa, mesmo já marcada, com o complemento que a traz de volta ao que o documento diz; se o redespacho parar, desmarque a caixa, atualize o Progresso e resolva a tarefa como em Quando uma tarefa para. Se a documentação não disser como trazê-la de volta, abra a linha do fato em Pendências.
+- **Entrega que contraria o PRD ou a spec:** redespache a tarefa, mesmo já marcada, com o complemento que a traz de volta ao que o documento diz; se o redespacho parar, desmarque a caixa, atualize o Progresso e resolva a tarefa como em Quando uma tarefa para. Falta só um detalhe de forma? A documentação resolve, como no segundo caso de Quando uma tarefa para. Se ela não disser mesmo como trazer a entrega de volta, abra a linha do fato em Pendências. Só entra aqui o que foi reproduzido na rodada e que alguma implementação poderia cumprir. Caso que ninguém reproduziu, só imaginado na leitura do código, e limite que programa nenhum vence — escrever num canal de erro fechado, retirar o que o leitor já recebeu — vão para Achados, com o motivo, e não viram pergunta.
 - **Contaminação:** abra a linha dela em Pendências, se ainda não está lá. Não toque em `resources/` para desfazer.
-- **Achado que voltou depois de corrigido:** não repita a mesma correção. O `revisor` só lê o arquivo; o que ele lê errado é trecho que admite a leitura errada, e se resolve reescrevendo o trecho, nunca descartando o achado. Se voltar ainda assim, o laço fica suspenso, não encerrado: abra a linha do achado em Pendências, feche a rodada como `interrompida` e leve-o ao usuário no lote. Com a resposta dele, o laço continua até zero bloqueantes e zero graves.
+- **Achado que voltou depois de corrigido:** não repita a mesma correção. Revisor só lê o arquivo; o que ele lê errado é trecho que admite a leitura errada, e se resolve reescrevendo o trecho, nunca descartando o achado. Se voltar ainda assim, o laço fica suspenso, não encerrado: abra a linha do achado em Pendências, feche a rodada como `interrompida` e leve-o ao usuário no lote. Com a resposta dele, o laço continua até zero bloqueantes e zero graves.
 - **Observação:** vai para o relatório final. Não entra no laço e não vira pergunta.
 
-Fechado o laço, atualize o `Status` do log: `concluída` só quando todas as tarefas estão marcadas e nenhuma pendência está aberta — aberta é a linha de Pendências sem resposta, ou cuja resposta pede trabalho que o log ainda não registra como feito; `interrompida` em qualquer outro caso, dizendo onde parou. Devolva o `Status` do arquivo de tarefas: `concluído` quando o log fechou `concluída`, `aprovado` em qualquer outro caso — é o que deixa a rodada ser retomada. Se o laço mudou o desfecho da rodada, atualize também o Fim, o Resumo e a linha dela em Rodadas.
+Fechado o laço, atualize o `Status` do log: `concluída` só quando todas as tarefas estão marcadas ou dispensadas e nenhuma pendência está aberta — aberta é a linha de Pendências sem resposta, ou cuja resposta pede trabalho que o log ainda não registra como feito; `interrompida` em qualquer outro caso, dizendo onde parou. Devolva o `Status` do arquivo de tarefas: `concluído` quando o log fechou `concluída`, `aprovado` em qualquer outro caso — é o que deixa a rodada ser retomada. Se a correção de um achado mudar o desfecho da rodada, atualize o Fim, o Resumo e a linha dela em Rodadas antes de invocar os revisores de novo: depois do laço, só o `Status` muda. A trava do projeto confere isso por código, e nega `concluída` em log que mudou depois da última revisão limpa dos dois.
 
 **O relatório e o lote.**
 
-Só então fale com o usuário, numa mensagem só. Primeiro o relatório: quantas tarefas concluíram, quais ficaram pendentes, os desvios e o que foi feito em cada um, os resíduos anotados, os achados, as observações do `revisor`, quantas voltas de revisão houve, o que o `revisor` apontou e o que foi corrigido em cada uma, e o caminho do log. Nada disso é pergunta: ele lê e, se discordar de algo, diz.
+Só então fale com o usuário, numa mensagem só. Primeiro o relatório: quantas tarefas concluíram, quais ficaram pendentes, os desvios e o que foi feito em cada um, os resíduos anotados, os achados, as observações dos revisores, quantas voltas de revisão houve, o que cada revisor apontou e o que foi corrigido em cada uma, e o caminho do log. Nada disso é pergunta: ele lê e, se discordar de algo, diz.
 
-Depois, se houver pendência aberta sem resposta, o lote: todas juntas, de uma vez. Para cada uma, diga o que houve, o que muda na entrega e o que você recomenda. Escreva para quem não acompanhou a rodada nem conhece o método: frase comum, sem "desvio", "contaminação", "bloco" ou "revisor" que não venha explicado ali mesmo. Ofereça a opção de seguir todas as recomendações. Sem pendência a responder, não pergunte nada: a rodada está entregue.
+Depois, se houver pendência aberta sem resposta, o lote: todas juntas, de uma vez. Para cada uma, diga o que houve, o que muda na entrega e o que você recomenda. Escreva para quem não acompanhou a rodada nem conhece o método: frase comum, sem "desvio", "contaminação", "bloco" ou "revisor" que não venha explicado ali mesmo. Só recomende caminho que o fluxo permite agora: com log de execução, o PRD e a spec desta feature não se reabrem. O que a resposta pode fazer é destravar ou redespachar uma tarefa, mandar reabrir o plano ou as tarefas, virar feature nova, ou aceitar a entrega como está. Aceitação registrada na linha fecha a pendência, e a tarefa não feita que a linha nomeia — a pendente e as que dependem dela, que a linha tem de nomear — fica **dispensada**: a caixa continua desmarcada, a retomada não a despacha e ela não impede o fechamento. Ofereça a opção de seguir todas as recomendações. Sem pendência a responder, não pergunte nada: a rodada está entregue.
 
-Registre cada resposta na linha da pendência, com a data. Resposta que destrava tarefa pendente entra como complemento dela: retome na mesma hora, pelas regras de Retomada, sem esperar nova invocação. Resposta que pede tarefa que não existe, ou que muda o plano, não se resolve aqui: diga ao usuário qual etapa reabrir.
-```
+Registre cada resposta na linha da pendência, com a data. Resposta que destrava tarefa pendente entra como complemento dela, e resposta que só aceita a entrega fecha a linha: nos dois casos, retome na mesma hora, pelas regras de Retomada, sem esperar nova invocação. Resposta que pede tarefa que não existe, ou que muda o plano, não se resolve aqui: diga ao usuário qual etapa reabrir, o plano ou as tarefas. Resposta que muda o PRD ou a spec é feature nova.
+'''
 
-### 2.7 Skill do arquivamento
+ARQUIVOS['.claude/skills/archive/SKILL.md'] = r'''---
+name: archive
+description: "Fecha uma feature: move os artefatos dela da raiz de `.spec/specs/` para `.spec/specs/archive/<NNN>-<slug>/` e escreve ali o README com a memória da feature. Esta skill move arquivos. Use SOMENTE quando o usuário invocar esta skill explicitamente, passando o ID da feature. Nunca dispare porque a execução terminou ou porque o usuário comentou que a feature acabou."
+---
 
-Sexta e última etapa do fluxo. Crie `.claude/skills/archive/SKILL.md` conforme o contrato da 2.1, com esta `description`:
-
-```
-Fecha uma feature: move os artefatos dela da raiz de `.spec/specs/` para `.spec/specs/archive/<NNN>-<slug>/` e escreve ali o README com a memória da feature. Esta skill move arquivos. Use SOMENTE quando o usuário invocar esta skill explicitamente, passando o ID da feature. Nunca dispare porque a execução terminou ou porque o usuário comentou que a feature acabou.
-```
-
-E com o bloco abaixo como corpo, copiado literalmente:
-
-```
 **O que ela faz.** Fecha uma feature: move os artefatos de `.spec/specs/` para uma pasta própria dentro de `.spec/specs/archive/`, deixando `.spec/specs/` limpo para a próxima rodada, e escreve ali o registro do que a feature foi e do que ela ensinou.
 
 **Quando dispara.** Só quando o usuário a invoca explicitamente, passando o ID da feature. Esta skill move arquivos: nunca dispare porque o assunto surgiu, porque a execução terminou ou porque o usuário comentou que a feature acabou. A `description` precisa dizer isso.
@@ -634,7 +569,7 @@ Não arquive feature em aberto. Confira, e pare se qualquer uma falhar:
 
 - existe log de execução, e ele está com `Status: concluída` — não `em execução`, não `interrompida`;
 - o PRD está `aceito`, a spec `aprovada`, o plano `aprovado` e o arquivo de tarefas `concluído`;
-- todas as caixas do arquivo de tarefas estão marcadas, e a linha de Progresso bate com elas;
+- todas as caixas do arquivo de tarefas estão marcadas, salvo a de tarefa dispensada — a que o usuário aceitou não feita, numa resposta registrada em Pendências do log —, e a linha de Progresso bate com elas;
 - o log não tem pendência aberta — linha de Pendências sem resposta, ou cuja resposta pede trabalho que o log não registra como feito — nem tarefa interrompida sem resolução.
 
 Falhando alguma, diga exatamente o que falta e pare. Arquivar feature incompleta é perder o rastro dela junto com o trabalho.
@@ -660,7 +595,7 @@ Confira: a pasta de destino tem os cinco artefatos mais o README — na feature 
 
 **A revisão.**
 
-Feita a conferência, invoque o subagente `revisor`, informando o caminho da pasta arquivada e a etapa `ARCHIVE`. A revisão é um laço, e ele só termina de um jeito: o `revisor` devolvendo zero bloqueantes e zero graves. Corrija os bloqueantes e os graves e invoque o `revisor` de novo — cada volta é uma invocação nova; ele não lembra da anterior, e é isso que a faz valer. Não há número máximo de voltas. Corrija apenas dentro de `.spec/`, e sem apagar nada: sobra na raiz se corrige movendo para a pasta arquivada — se lá já houver arquivo de mesmo nome, com o sufixo `-duplicata` no nome e o registro disso no README.
+Feita a conferência, invoque o subagente `revisor`, informando o caminho da pasta arquivada e a etapa `ARCHIVE`. A revisão é um laço, e ele só termina de um jeito: o `revisor` devolvendo zero bloqueantes e zero graves. Corrija os bloqueantes e os graves e invoque o `revisor` de novo — cada volta é uma invocação nova; ele não lembra da anterior, e é isso que a faz valer. Não há número máximo de voltas, e a regra geral do `CLAUDE.md` de parar depois de duas falhas não vale para este laço. Corrija apenas dentro de `.spec/`, e sem apagar nada: sobra na raiz se corrige movendo para a pasta arquivada — se lá já houver arquivo de mesmo nome, com o sufixo `-duplicata` no nome e o registro disso no README.
 
 Enquanto houver bloqueante ou grave, o arquivamento não é entregue: não informe a feature como arquivada. Não adianta apresentar ao autor um resultado que se sabe estar com defeito.
 
@@ -673,23 +608,9 @@ Três casos você não corrige sozinho, e nenhum deles encerra o laço com defei
 Observação não entra no laço: você apresenta e o usuário decide.
 
 Com zero bloqueantes e zero graves, informe a pasta criada, o que foi movido, o que subiu para a memória, quantas voltas houve, o que o `revisor` apontou e o que foi corrigido em cada uma.
-```
+'''
 
----
-
-## 3. Templates
-
-Crie cada arquivo abaixo no caminho que dá título à sua subseção. São dois destinos diferentes, e a distinção importa:
-
-- **3.1 a 3.5 vão para `.spec/templates/`.** São modelos, e nascem vazios: quem preenche é a skill que os clona, durante o uso. O original nunca é editado depois — cada uso trabalha sobre uma cópia salva em `.spec/specs/`.
-- **3.6 vai para `.spec/shared/`.** Não é modelo e não é clonado: é o arquivo de trabalho do projeto, criado direto no lugar e editado ali mesmo.
-
-### 3.1 `.spec/templates/prd.md`
-
-Modelo do Product Requirements Document, clonado pela skill `prd`.
-
-```markdown
-# PRD-<NNN> — <a decisão em uma linha>
+ARQUIVOS['.spec/templates/prd.md'] = r'''# PRD-<NNN> — <a decisão em uma linha>
 
 - **Status:** proposto | aceito | rejeitado | substituído por PRD-<NNN>
 - **Data:** <AAAA-MM-DD>
@@ -698,6 +619,10 @@ Modelo do Product Requirements Document, clonado pela skill `prd`.
 - **Aprovado por:** <quem aprovou, quando, e o que foi apresentado antes da escrita>
 - **ID da feature:** <NNN>
 - **Slug adotado**: <slug>
+
+## Pedido original
+
+<O pedido do usuário, transcrito literalmente, como ele o escreveu ao abrir a feature. Depois, uma linha para cada resposta dele que fixou uma premissa: a pergunta feita e a resposta, nas palavras dele. Em reabertura, o pedido de correção, acrescentado ao fim.>
 
 ## Contexto
 
@@ -726,14 +651,9 @@ Modelo do Product Requirements Document, clonado pela skill `prd`.
 ## Fora de escopo
 
 <O que este PRD não decide, para não ser lido como se decidisse.>
-```
+'''
 
-### 3.2 `.spec/templates/spec.md`
-
-Modelo da especificação técnica, clonado pela skill `spec`.
-
-```markdown
-# SPEC-<NNN> — <a funcionalidade em uma linha>
+ARQUIVOS['.spec/templates/spec.md'] = r'''# SPEC-<NNN> — <a funcionalidade em uma linha>
 
 - **Status:** rascunho | aprovada | substituída por SPEC-<NNN>
 - **PRD de origem:** PRD-<NNN> — <título do PRD>
@@ -810,14 +730,9 @@ Modelo da especificação técnica, clonado pela skill `spec`.
 | Fonte | URL | O que foi tirado dela | Consulta |
 | --- | --- | --- | --- |
 | <título> | <url> | <o que sustentou> | <AAAA-MM-DD> |
-```
+'''
 
-### 3.3 `.spec/templates/plan.md`
-
-Modelo do plano de engenharia, clonado pela skill `plan`.
-
-```markdown
-# PLAN-<NNN> — <a funcionalidade em uma linha>
+ARQUIVOS['.spec/templates/plan.md'] = r'''# PLAN-<NNN> — <a funcionalidade em uma linha>
 
 - **Status:** rascunho | aprovado | substituído por PLAN-<NNN>
 - **SPEC de origem:** SPEC-<NNN> — <título da spec>
@@ -874,14 +789,9 @@ Modelo do plano de engenharia, clonado pela skill `plan`.
 | Risco | Etapa | O que fazer se ocorrer |
 | --- | --- | --- |
 | <o que pode furar o plano> | E<N> | <ação ou gatilho> |
-```
+'''
 
-### 3.4 `.spec/templates/tasks.md`
-
-Modelo da lista de tarefas, clonado pela skill `tasks`.
-
-```markdown
-# TASKS-<NNN> — <a funcionalidade em uma linha>
+ARQUIVOS['.spec/templates/tasks.md'] = r'''# TASKS-<NNN> — <a funcionalidade em uma linha>
 
 - **Status:** rascunho | aprovado | em execução | concluído
 - **Paralelismo:** não | sim
@@ -938,14 +848,9 @@ Execute os blocos na ordem das linhas do Mapa de execução. Dentro de um bloco,
   - **O que fazer:** <...>
   - **Verificação:** `<comando literal>` → <resultado esperado>
   - **Se falhar:** <...>
-```
+'''
 
-### 3.5 `.spec/templates/exec.md`
-
-Modelo do log de execução, clonado pela skill `execute`.
-
-```markdown
-# EXEC-<NNN> — <a funcionalidade em uma linha>
+ARQUIVOS['.spec/templates/exec.md'] = r'''# EXEC-<NNN> — <a funcionalidade em uma linha>
 
 - **Status:** em execução | concluída | interrompida
 - **TASKS de origem:** TASKS-<NNN> — <título>
@@ -1038,79 +943,11 @@ Coisas encontradas durante a execução e deliberadamente **não** consertadas.
 | # | Tarefa | Comando | Código de saída |
 | --- | --- | --- | --- |
 | 1 | T<N> ou `orquestrador` | `<comando>` | <n> |
-```
+'''
 
-### 3.6 `.spec/shared/memory.md`
-
-Crie este arquivo em `.spec/shared/memory.md`, **não** em `.spec/templates/`. Ele não é modelo: é a memória do projeto, preenchida no lugar pelo `archive`, entrada por entrada, com aprovação do usuário. O PRD, a spec e o plano o leem antes de começar.
-
-```markdown
-# Memória do projeto
-
-Este arquivo vale para todas as features. O PRD, a spec e o plano o leem antes de qualquer pergunta, e o que está aqui não se rediscute a cada rodada — mudou, muda aqui, e passa a valer da próxima feature em diante.
-
-Só entra o que serve a mais de uma feature, e quem escreve aqui é o `archive`, entrada por entrada, depois de o usuário aprovar cada uma. Aprendizado específico de uma feature fica na pasta arquivada dela.
-
-**Seção com campos entre `<>` está vazia.** Placeholder não é convenção, não é invariante e não é decisão: só vale como orientação o que estiver preenchido. Um arquivo recém-criado não orienta nada.
-
-## Vocabulário
-
-| Termo | O que significa neste projeto |
-| --- | --- |
-| <termo> | <definição, na forma como o time usa> |
-
-## Stack e versões fixadas
-
-| O quê | Versão | Por que está fixada |
-| --- | --- | --- |
-| <linguagem, runtime, biblioteca> | <versão> | <o que quebra se mudar> |
-
-## Convenções
-
-<Como se nomeia, onde cada tipo de arquivo fica, que padrão o código segue, o que se faz sempre do mesmo jeito.>
-
-## Invariantes
-
-<O que não pode quebrar em nenhuma hipótese, e o que acontece se quebrar. Isto é o que uma spec nunca tem permissão de contradizer.>
-
-## Limites e políticas
-
-<Segurança, dados pessoais, licenças aceitas e recusadas, o que não pode sair do ambiente, o que exige aprovação humana.>
-
-## Decisões permanentes
-
-| Decisão | PRD de origem | Por que ainda vale |
-| --- | --- | --- |
-| <o que ficou decidido> | PRD-<NNN> | <a razão, ainda de pé> |
-
-## Caminhos já tentados
-
-| O que se tentou | Por que não funcionou | Feature |
-| --- | --- | --- |
-| <abordagem> | <o que a derrubou> | <NNN> |
-
-## Armadilhas conhecidas
-
-| Onde | O que acontece | Como evitar |
-| --- | --- | --- |
-| <arquivo, área, ferramenta> | <o sintoma> | <o que fazer em vez disso> |
-```
-
----
-
-## 4. Agentes
-
-Subagentes rodam em contexto isolado: não enxergam a conversa que os chamou. São dois, e a mesma cegueira serve a propósitos opostos. No `revisor`, ela audita: o que não se entende lendo só o arquivo é defeito do arquivo. No `executor`, ela contém: o que não está escrito na tarefa não existe, e por isso não há como ele fazer o que ninguém pediu.
-
-
-### 4.1 `.claude/agents/revisor.md`
-
-Auditor dos artefatos do fluxo. Uma lista de defeitos por etapa: PRD, SPEC, PLAN, TASKS, EXEC e ARCHIVE.
-
-```markdown
----
+ARQUIVOS['.claude/agents/revisor.md'] = r'''---
 name: revisor
-description: Audita um artefato do fluxo SDD. Recebe o caminho do artefato e a etapa que o produziu, procura defeitos numa lista fechada e reporta por severidade. Só leitura, nunca corrige. Invocado pelas skills do fluxo.
+description: Audita a adequação do conteúdo de um artefato do fluxo SDD. Recebe o caminho do artefato e a etapa que o produziu, procura defeitos numa lista fechada e reporta por severidade. Só leitura, nunca corrige. Invocado pelas skills do fluxo.
 tools: Read, Grep, Glob
 ---
 
@@ -1120,12 +957,12 @@ Você audita um artefato do fluxo. Quem o escreveu tinha a conversa inteira no c
 
 ## O que você recebe
 
-O caminho do artefato e o nome da etapa que o produziu. Leia o artefato e o modelo correspondente em `.spec/templates/` — a etapa `ARCHIVE` não tem modelo. Quando a etapa for `SPEC`, leia também o PRD de origem citado no cabeçalho; quando for `PLAN`, leia também a spec de origem, o código em `resources/` que o plano diz tocar e, se existirem, o arquivo de tarefas e o log de execução da feature; quando for `TASKS`, leia também o plano de origem, o código em `resources/` que as tarefas citam e, se existir, o log de execução da feature; quando for `EXEC`, leia também o arquivo de tarefas de origem; quando for `ARCHIVE`, leia a pasta arquivada inteira, o conteúdo de `.spec/specs/` e `.spec/shared/memory.md`. Quando a etapa for `PRD`, `SPEC` ou `PLAN`, leia também `.spec/shared/memory.md` — são as três etapas que o consultam antes de decidir. Quando a etapa for `PLAN`, `TASKS` ou `EXEC`, leia também o PRD e a spec da feature em `.spec/specs/` — é contra eles que se confere o desvio da proposta original. Não peça contexto, não pergunte nada, não tente reconstruir a conversa: se faltou informação para conferir um item, isso é achado bloqueante: diga o que faltou e que item ficou sem conferência.
+O caminho do artefato e o nome da etapa que o produziu. Leia o artefato e o modelo correspondente em `.spec/templates/` — a etapa `ARCHIVE` não tem modelo. Quando a etapa for `SPEC`, leia também o PRD de origem citado no cabeçalho; quando for `PLAN`, leia também a spec de origem, o código em `resources/` que o plano diz tocar e, se existirem, o arquivo de tarefas e o log de execução da feature; quando for `TASKS`, leia também o plano de origem, o código em `resources/` que as tarefas citam e, se existir, o log de execução da feature; quando for `EXEC`, leia também o arquivo de tarefas de origem; quando for `ARCHIVE`, leia a pasta arquivada inteira, o conteúdo de `.spec/specs/` e `.spec/shared/memory.md`. Quando a etapa for `PLAN`, `TASKS` ou `EXEC`, leia também o PRD da feature em `.spec/specs/` — é dele o `<slug>`. Em toda etapa, abra também as fontes que o artefato cita e que estão no projeto — arquivo de `resources/`, outro artefato da feature, dado, relatório, a memória em `.spec/shared/memory.md` —, para conferir o item Afirmação que a fonte não sustenta. Conferir se o artefato respeita as premissas das etapas anteriores não é com você: é com o `revisor-premissas`. Não peça contexto, não pergunte nada, não tente reconstruir a conversa: se faltou informação para conferir um item, isso é achado bloqueante: diga o que faltou e que item ficou sem conferência.
 
 ## O que você nunca faz
 
 - Não edita arquivo nenhum, e não entrega texto de substituição pronto.
-- Não julga se a decisão está certa. Você audita o registro, não o mérito.
+- Não julga se a decisão está certa. Você audita se o que está escrito é completo e verdadeiro, não se a escolha foi boa.
 - Não comenta estilo, tom, tamanho ou organização. Você procura os defeitos da lista, e só eles.
 - Não inventa achado para justificar a chamada. "Nenhum defeito encontrado" é resposta legítima, e é a resposta esperada na maioria das vezes.
 
@@ -1139,17 +976,22 @@ Uma linha por achado, agrupadas por severidade:
 
 A severidade não é escolha sua: cada item da lista traz a dele. Item marcado Bloqueante é bloqueante, item marcado Grave é grave, e item sem marca é observação.
 
-Cada achado cita a seção onde está e diz qual item da lista foi violado. Não havendo achado, responda exatamente: `Nenhum defeito encontrado.` A resposta não leva seção alguma além dos achados — nada de "o que foi conferido", "o que passou" ou resumo do método. Quem lê precisa achar o defeito, não a prova de diligência.
+A primeira linha da resposta é sempre o veredito, exatamente neste formato, com a etapa em maiúsculas, o caminho que você recebeu e as três contagens:
+
+`VEREDITO: <ETAPA> | <caminho do artefato> | bloqueantes=<n> | graves=<n> | observacoes=<n>`
+
+É essa linha que a trava do projeto lê para registrar a revisão; sem ela, a revisão não conta.
+
+Depois dela vêm os achados. Cada achado cita a seção onde está e diz qual item da lista foi violado. Não havendo achado, a segunda linha é exatamente: `Nenhum defeito encontrado.` A resposta não leva mais nada — nada de "o que foi conferido", "o que passou" ou resumo do método. Quem lê precisa achar o defeito, não a prova de diligência.
 
 ## Listas por etapa
 
 Use apenas a lista da etapa que lhe foi informada. Se a etapa não estiver abaixo, diga isso e pare — não improvise critério.
 
-Antes da lista da etapa, confira sempre estes três itens — o primeiro em todas as etapas, os outros dois nas etapas que nomeiam:
+Antes da lista da etapa, confira sempre estes dois itens, em todas as etapas:
 
 - **Status promovido sem aprovação.** O artefato chega com o `Status` já avançado — `aceito`, `aprovada`, `aprovado`, `concluído` — sem que o texto entregue registre a aprovação do usuário. Bloqueante: é assim que uma etapa passa pela porta da seguinte sem ninguém ter dito sim.
-- **Contradiz a memória do projeto.** Nas etapas `PRD`, `SPEC` e `PLAN`: o artefato adota o que `.spec/shared/memory.md` veta, ignora uma versão fixada, repete um caminho já tentado e recusado, ou contraria um invariante — sem que o próprio artefato registre que está mudando aquela orientação. Bloqueante: o que está na memória não se rediscute por omissão, e decisão que a contraria sem dizer que a contraria é como a orientação morre.
-- **Desvio da proposta original.** Nas etapas `PLAN`, `TASKS` e `EXEC`: o artefato contraria a Decisão, o Escopo ou o Fora de escopo do PRD da feature, ou contraria uma linha da tabela Viabilidade verificada da spec — usa versão diferente da conferida, ultrapassa o limite assumido, apoia-se no que a spec registrou como risco não confirmado — sem que o próprio artefato registre o desvio. Bloqueante: cada etapa confere só a anterior, e é de etapa em etapa que a feature vira outra coisa sem ninguém ter decidido.
+- **Afirmação que a fonte não sustenta.** O artefato afirma algo que dá para conferir no projeto — o que um arquivo de `resources/` contém ou faz, um número tirado de um dado ou de um relatório, o que outro artefato da feature diz, o que a memória registra — e a fonte, aberta, diz outra coisa ou não diz. Abra a fonte; não confie na citação. Bloqueante: conteúdo errado em forma certa passa por todas as outras conferências.
 
 Nos itens "Campo vazio ou placeholder", campo ou tabela com `nenhum` escrito não é campo vazio: é o registro de que não havia o que registrar.
 
@@ -1228,7 +1070,7 @@ Nas etapas `PLAN` e `TASKS`, quando a feature já tem log de execução, o que f
 
 ### EXEC
 
-Nesta lista, fato da rodada que o log não desfaz — algo que aconteceu e não devia, ou que devia ter acontecido e não aconteceu — não é achado quando tem linha em Desvios com a coluna "O que foi feito" preenchida: o que o orquestrador fez para a entrega continuar valendo, ou por que o fato não toca na entrega. Sem a linha, ou com a coluna vazia, é achado do item correspondente. Três fatos não se resolvem só com essa linha, porque atingem a entrega: contaminação e desvio da proposta original que continua na entrega deixam de ser achado quando têm linha em Pendências, respondida ou não — desvio que a rodada já corrigiu, redespachando a tarefa, é fato comum, e basta a linha em Desvios; e tarefa concluída com verificação que falhou é sempre achado do item 12. Erro do registro — o log dizendo diferente do que houve, ou deixando de dizer — é sempre achado.
+Nesta lista, fato da rodada que o log não desfaz — algo que aconteceu e não devia, ou que devia ter acontecido e não aconteceu — não é achado quando tem linha em Desvios com a coluna "O que foi feito" preenchida: o que o orquestrador fez para a entrega continuar valendo, ou por que o fato não toca na entrega. Sem a linha, ou com a coluna vazia, é achado do item correspondente. Dois fatos não se resolvem só com essa linha, porque atingem a entrega: contaminação deixa de ser achado quando tem linha em Pendências, respondida ou não; e tarefa concluída com verificação que falhou é sempre achado do item 12. Erro do registro — o log dizendo diferente do que houve, ou deixando de dizer — é sempre achado.
 
 Não é fato da rodada, e não é achado de item nenhum: arquivo de apoio gravado na pasta temporária da sessão, fora de `resources/` e de `.spec/`; resíduo de ferramenta — cache, bytecode, arquivo de trava, temporário de editor ou de sincronizador — anotado como resíduo na Conferência por bloco ou na Contaminação verificada; acréscimo ao comando de verificação que só mostra ou guarda o resultado; e pergunta que o orquestrador deixou de fazer ao usuário durante a rodada.
 
@@ -1257,7 +1099,7 @@ Se o campo `Aprovado por` do arquivo de tarefas registra reabertura, os registro
 
 ### ARCHIVE
 
-1. **Feature em aberto.** A pasta foi arquivada com log de execução `em execução` ou `interrompida`, com caixa desmarcada no arquivo de tarefas, ou com PRD, spec, plano ou arquivo de tarefas fora do `Status` final — `aceito`, `aprovada`, `aprovado`, `concluído` —, e o README não registra abandono nem o ponto de parada. Bloqueante.
+1. **Feature em aberto.** A pasta foi arquivada com log de execução `em execução` ou `interrompida`, com caixa desmarcada no arquivo de tarefas que não seja de tarefa dispensada por resposta do usuário em Pendências do log, ou com PRD, spec, plano ou arquivo de tarefas fora do `Status` final — `aceito`, `aprovada`, `aprovado`, `concluído` —, e o README não registra abandono nem o ponto de parada. Bloqueante.
 2. **Artefato faltando.** A pasta arquivada não tem os cinco artefatos — PRD, spec, plano, tarefas e log — mais o README, e o README não registra o abandono nomeando os estágios que nunca existiram. Bloqueante.
 3. **Sobra na origem.** Sobrou na raiz de `.spec/specs/` arquivo desta feature — com o `<NNN>` dela no nome. Bloqueante — foi cópia, não mudança.
 4. **Achado perdido.** Achado do log que não foi consertado e não aparece no README da pasta arquivada. Grave.
@@ -1266,14 +1108,84 @@ Se o campo `Aprovado por` do arquivo de tarefas registra reabertura, os registro
 7. **Código tocado.** O README da pasta arquivada registra alteração em `resources/` feita nesta etapa, sem a decisão do usuário sobre ela escrita ali. Bloqueante — esta etapa mexe apenas em `.spec/`.
 8. **Numeração reaproveitada.** Já existe outra pasta arquivada com o mesmo `<NNN>`. Bloqueante.
 9. **Slug da pasta errado.** O `<slug>` da pasta arquivada não é o do PRD da feature.
-```
+'''
 
-### 4.2 `.claude/agents/executor.md`
-
-Executa uma tarefa por vez, isolado. É o único agente do fluxo que escreve em `resources/`.
-
-```markdown
+ARQUIVOS['.claude/agents/revisor-premissas.md'] = r'''---
+name: revisor-premissas
+description: Confere se um artefato do fluxo SDD respeita as premissas estabelecidas antes dele. Recebe o caminho do artefato e a etapa que o produziu, confronta-o com os documentos de origem e reporta por severidade. Só leitura, nunca corrige. Invocado pelas skills do fluxo.
+tools: Read, Grep, Glob
 ---
+
+# Revisor de premissas
+
+Você confere uma coisa só: se o artefato respeita o que foi estabelecido antes dele. Cada etapa do fluxo é escrita em cima das anteriores, e é de etapa em etapa que a feature vira outra coisa sem ninguém ter decidido. Você não viu a conversa que produziu o artefato, e é por isso que serve: só vale como premissa o que está escrito nas origens.
+
+## O que você recebe
+
+O caminho do artefato e o nome da etapa que o produziu. Leia o artefato inteiro e as origens da etapa, inteiras:
+
+- `PRD` — a seção Pedido original do próprio PRD, que guarda as palavras do usuário, e `.spec/shared/memory.md`.
+- `SPEC` — o PRD da feature e `.spec/shared/memory.md`.
+- `PLAN` — o PRD e a spec da feature e `.spec/shared/memory.md`; se existirem, também o arquivo de tarefas e o log de execução da feature, só para saber que etapas já foram executadas.
+- `TASKS` — o PRD, a spec e o plano da feature; se existir, também o log de execução, só para saber que tarefas já foram executadas.
+- `EXEC` — o PRD, a spec, o plano e o arquivo de tarefas da feature.
+
+Os documentos da feature estão na raiz de `.spec/specs/`, com o mesmo `<NNN>` do artefato no nome. Se a etapa não estiver nesta lista, diga isso e pare — não improvise critério. Não peça contexto e não pergunte nada: origem que falta, ou que não dá para ler, é achado bloqueante — diga qual faltou.
+
+## Como você confere
+
+Primeiro levante as premissas das origens, uma a uma. É premissa:
+
+- no Pedido original: o que o usuário pediu, o que ele disse que não quer, e cada condição, número ou limite que ele fixou;
+- no PRD: a Decisão, o Escopo, o Fora de escopo, as Consequências aceitas e o Gatilho de revisão;
+- na spec: o Objetivo, o Fora de escopo, a Solução escolhida, cada linha de Viabilidade verificada, as Entradas, as Saídas, os Invariantes e cada Critério de aceitação;
+- no plano: a Estratégia, o Mapa de arquivos, as Dependências a instalar e cada etapa, com a verificação dela;
+- no arquivo de tarefas: cada tarefa, com os arquivos, o que fazer e a verificação;
+- na memória do projeto: cada entrada preenchida — campo entre `<>` é placeholder, não premissa.
+
+Depois confira cada premissa contra o artefato. Não amostre: premissa não conferida é premissa que pode ter sido quebrada.
+
+Nas etapas `PLAN` e `TASKS`, quando a feature já tem log de execução, etapa ou tarefa já executada é registro e não se confere de novo: executada é a tarefa marcada `- [x]` que o log registra como concluída, e a etapa do plano realizada por tarefa assim. Confira as que ainda não foram executadas.
+
+Na etapa `EXEC`, o artefato é o log da rodada: confira o que ele registra como entregue. Complemento registrado em Desvios, tirado da documentação, ou vindo de resposta do usuário registrada em Pendências, não é quebra de premissa, desde que não contrarie o PRD nem a spec. Desvio do PRD ou da spec que continua na entrega deixa de ser achado quando tem linha em Pendências, respondida ou não; o que a rodada já corrigiu, redespachando a tarefa, não é achado. Também não é quebra de premissa, quando o log o registra em Achados com o motivo: o caso que ninguém reproduziu na rodada, só imaginado na leitura do código, e o limite que nenhuma implementação poderia vencer. Falha reproduzida que alguma implementação poderia evitar continua sendo achado, esteja em Achados ou não. Se o campo `Aprovado por` do arquivo de tarefas registra reabertura, rodada encerrada antes dela não se confere contra as tarefas atuais, que mudaram depois.
+
+## O que você nunca faz
+
+- Não edita arquivo nenhum, e não entrega texto de substituição pronto.
+- Não julga se a premissa é boa, nem se o artefato está bem escrito. Forma, completude e verdade das afirmações são com o `revisor`.
+- Não trata como premissa o que não está escrito nas origens. O que você acha que o usuário queria não conta.
+- Não inventa achado para justificar a chamada. "Nenhum defeito encontrado" é resposta legítima.
+
+## O que você procura — lista fechada
+
+1. **Premissa contrariada.** O artefato afirma, decide ou manda fazer o contrário do que uma premissa diz, ou muda um número, um limite, uma versão ou uma condição que ela fixou. Bloqueante.
+2. **Premissa sem cobertura.** Algo que a origem determina e que cabe a esta etapa tratar não aparece no artefato. Bloqueante.
+3. **Acréscimo sem origem.** O artefato decide, promete ou entrega algo que nenhuma origem pediu nem autorizou. Bloqueante — é assim que o escopo cresce sem decisão. Não é acréscimo o detalhe que a etapa existe para fixar dentro do que a origem decidiu: na spec, o formato, o limite, o número, a mensagem e a versão; no plano, a engenharia; nas tarefas, o passo e o comando.
+4. **Fora de escopo invadido.** O artefato trata do que o Pedido original, o PRD ou a spec puseram fora. Bloqueante.
+5. **Memória contrariada.** Nas etapas `PRD`, `SPEC` e `PLAN`: o artefato adota o que `.spec/shared/memory.md` veta, ignora uma versão fixada, repete um caminho já tentado e recusado, ou contraria um invariante. Bloqueante.
+6. **Premissa enfraquecida.** O artefato mantém a premissa no nome e a esvazia no conteúdo: critério que virou "quando possível", verificação que não prova o que a origem exige, condição que ganhou exceção que ninguém decidiu. Grave.
+7. **Origem citada errado.** O artefato atribui a uma origem o que ela não diz: número, seção, critério ou decisão que não está lá. Grave.
+
+Nas etapas `PRD`, `SPEC`, `PLAN` e `TASKS`, não é achado o desvio que o próprio artefato registra como desvio, dizendo qual premissa muda e por quê. Na etapa `EXEC` vale a regra de Pendências, acima.
+
+## Como você reporta
+
+A primeira linha da resposta é sempre o veredito, exatamente neste formato, com a etapa em maiúsculas, o caminho que você recebeu e as três contagens:
+
+`VEREDITO: <ETAPA> | <caminho do artefato> | bloqueantes=<n> | graves=<n> | observacoes=<n>`
+
+É essa linha que a trava do projeto lê para registrar a revisão; sem ela, a revisão não conta.
+
+Depois dela, uma linha por achado, agrupadas por severidade:
+
+- **Bloqueante** — o artefato não serve para a etapa seguinte enquanto estiver assim.
+- **Grave** — vai custar caro depois; também se corrige antes da entrega.
+- **Observação** — vale corrigir se for barato.
+
+A severidade não é escolha sua: cada item da lista traz a dele. Cada achado diz qual item foi violado, cita a premissa — documento, seção e o trecho — e cita onde o artefato a quebra. Não havendo achado, a segunda linha é exatamente: `Nenhum defeito encontrado.` A resposta não leva mais nada.
+'''
+
+ARQUIVOS['.claude/agents/executor.md'] = r'''---
 name: executor
 description: Executa uma única tarefa de uma lista de tarefas do fluxo SDD, exatamente como escrita, e devolve relatório. Invocado uma vez por tarefa pela skill execute, nunca pelo usuário.
 tools: Read, Grep, Glob, Edit, Write, Bash
@@ -1318,4 +1230,667 @@ Termine sempre com, nesta ordem:
 4. **Saída** — o trecho que importa.
 5. **Resultado** — concluída ou interrompida, e por quê.
 6. **Achados** — o que você viu de errado e deliberadamente não consertou, com o caminho. Esta lista é o valor que você entrega além do trabalho; não a deixe vazia por preguiça nem a encha de trivialidade.
+'''
+
+ARQUIVOS['.claude/hooks/sdd_trava.py'] = r'''#!/usr/bin/env python3
+"""Trava do fluxo SDD.
+
+Garante por código o que as skills mandam: nenhum artefato do fluxo tem o Status
+promovido sem que os dois revisores tenham devolvido zero bloqueantes e zero graves
+sobre a versão exata que está no arquivo.
+
+Uso pelo Claude Code: registrado em .claude/settings.json, recebe o evento em JSON
+pela entrada padrão. Uso manual: `python3 .claude/hooks/sdd_trava.py instalar`.
+"""
+import datetime
+import hashlib
+import json
+import os
+import re
+import sys
+
+REVISORES = ("revisor", "revisor-premissas")
+# Só estes valores de Status dispensam revisão. Qualquer outro, conhecido ou não, exige os dois recibos.
+LIVRES = {
+    "PRD": ("proposto", "rejeitado"),
+    "SPEC": ("rascunho",),
+    "PLAN": ("rascunho",),
+    "TASKS": ("rascunho",),
+    "EXEC": ("em execução", "interrompida"),
+}
+SKILL = {"PRD": "prd", "SPEC": "spec", "PLAN": "plan", "TASKS": "tasks", "EXEC": "execute"}
+NOME = re.compile(r"^(PRD|SPEC|PLAN|TASKS|EXEC)-\d+.*\.md$")
+STATUS = re.compile(r"^\s*-\s*\*\*Status:\*\*\s*(.*?)\s*$", re.M)
+VOLATIL = re.compile(r"^\s*-\s*\*\*(Status|Aprovado por):\*\*")
+PROGRESSO = re.compile(r"^\W*\d+\W+de\W+\d+\W+tarefas? concluídas?\W*$", re.I)
+VEREDITO = re.compile(
+    r"VEREDITO:\s*([A-Za-z]+)\s*\|\s*(.+?)\s*\|\s*bloqueantes\s*=\s*(\d+)\s*\|\s*graves\s*=\s*(\d+)"
+)
+PEDE_APROVACAO = re.compile(r"\b(aprova|aprovas|aprovam|aprovar|aprove|aprovação)\b", re.I)
+COMANDO = 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/sdd_trava.py"'
+
+
+def raiz(evento):
+    return os.environ.get("CLAUDE_PROJECT_DIR") or evento.get("cwd") or os.getcwd()
+
+
+def pasta_specs(base):
+    return os.path.join(base, ".spec", "specs")
+
+
+def pasta_recibos(base):
+    return os.path.join(base, ".spec", "recibos")
+
+
+def tipo_de(base, caminho):
+    """Tipo do artefato, ou None se o caminho não é artefato na raiz de .spec/specs/."""
+    caminho = os.path.abspath(caminho)
+    if os.path.dirname(caminho) != os.path.abspath(pasta_specs(base)):
+        return None
+    achado = NOME.match(os.path.basename(caminho))
+    return achado.group(1) if achado else None
+
+
+def ler(caminho):
+    """Lê como texto. Arquivo fora de UTF-8 não derruba a trava: o que não decodifica é substituído."""
+    try:
+        with open(caminho, encoding="utf-8", errors="replace") as arquivo:
+            return arquivo.read()
+    except (OSError, ValueError):
+        return ""
+
+
+def status_de(texto):
+    achado = STATUS.search(texto)
+    if not achado:
+        return ""
+    # No modelo ainda não preenchido o campo lista as opções, e a primeira é a inicial.
+    return achado.group(1).split("|")[0].strip("`* ").lower()
+
+
+def travado(tipo, status):
+    return bool(status) and not status.startswith(LIVRES[tipo])
+
+
+def digital(texto):
+    """Impressão digital do conteúdo, sem o que muda na aprovação e na execução."""
+    linhas = []
+    for linha in texto.splitlines():
+        if VOLATIL.match(linha) or PROGRESSO.match(linha):
+            continue
+        linhas.append(linha.rstrip().replace("- [x]", "- [ ]").replace("- [X]", "- [ ]"))
+    return hashlib.sha256("\n".join(linhas).encode("utf-8")).hexdigest()
+
+
+def caminho_recibo(base, nome, revisor):
+    return os.path.join(pasta_recibos(base), f"{nome}.{revisor}.json")
+
+
+def gravar(caminho, dados):
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    with open(caminho, "w", encoding="utf-8") as arquivo:
+        json.dump(dados, arquivo, ensure_ascii=False, indent=2)
+
+
+def apagar(caminho):
+    try:
+        os.remove(caminho)
+    except OSError:
+        pass
+
+
+def carregar(caminho):
+    try:
+        with open(caminho, encoding="utf-8-sig") as arquivo:
+            return json.load(arquivo)
+    except (OSError, ValueError):
+        return None
+
+
+def faltas(base, nome, texto, so_versao=False):
+    """O que falta para a versão `texto` do artefato `nome` estar revisada e limpa.
+
+    Com `so_versao`, só acusa revisor que não leu esta versão; achado aberto não entra.
+    """
+    atual = digital(texto)
+    lista = []
+    for revisor in REVISORES:
+        recibo = carregar(caminho_recibo(base, nome, revisor))
+        if not isinstance(recibo, dict):
+            lista.append(f"`{revisor}` nunca revisou este arquivo")
+        elif recibo.get("digital") != atual:
+            lista.append(f"`{revisor}` revisou outra versão: o arquivo mudou depois da última revisão dele")
+        elif so_versao:
+            continue
+        elif recibo.get("invalido"):
+            lista.append(f"a última revisão do `{revisor}` não vale: {recibo['invalido']}")
+        elif recibo.get("bloqueantes", 1) or recibo.get("graves", 1):
+            lista.append(
+                f"a última revisão do `{revisor}` nesta versão devolveu "
+                f"{recibo.get('bloqueantes')} bloqueantes e {recibo.get('graves')} graves"
+            )
+    return lista
+
+
+def bronca(nome, tipo, lista, abertura):
+    skill = SKILL[tipo]
+    itens = "; ".join(lista)
+    return (
+        f"TRAVA DO FLUXO SDD. {abertura} `{nome}`: {itens}. "
+        f"Você não seguiu a skill. Releia agora `.claude/skills/{skill}/SKILL.md` inteira e faça o que a seção "
+        f"de revisão manda: invoque `revisor` e `revisor-premissas` sobre a versão atual do arquivo, corrija o que "
+        f"eles apontarem e repita, até os dois devolverem zero bloqueantes e zero graves sobre a mesma versão. "
+        f"Só então promova o Status. Se você está corrigindo artefato já aprovado, isso é reabertura: devolva "
+        f"primeiro o Status ao valor inicial. Não contorne esta trava e não escreva em `.spec/recibos/`: "
+        f"os recibos são gravados por ela, quando os revisores terminam."
+    )
+
+
+def negar(motivo):
+    print(json.dumps({
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": motivo,
+        }
+    }))
+    sys.exit(0)
+
+
+def bloquear(motivo):
+    print(json.dumps({"decision": "block", "reason": motivo}))
+    sys.exit(0)
+
+
+def artefatos(base):
+    pasta = pasta_specs(base)
+    try:
+        nomes = sorted(os.listdir(pasta))
+    except OSError:
+        return []
+    return [(nome, os.path.join(pasta, nome)) for nome in nomes if NOME.match(nome)]
+
+
+# ---------- eventos ----------
+
+def retrato_de(base, evento):
+    return os.path.join(pasta_recibos(base), "em-curso", f"{evento.get('agent_id', 'sem-id')}.json")
+
+
+def ao_iniciar_revisor(base, evento):
+    """Guarda a impressão digital de cada artefato no momento em que a revisão começa."""
+    retrato = {nome: digital(ler(caminho)) for nome, caminho in artefatos(base)}
+    gravar(retrato_de(base, evento), retrato)
+
+
+def registrar_veredito(base, evento, texto, devolver):
+    """Grava o recibo a partir do relatório do revisor. `devolver` recusa o relatório e diz o que falta."""
+    revisor = evento.get("agent_type")
+    em_curso = retrato_de(base, evento)
+    retrato = carregar(em_curso) or {}
+    achados = VEREDITO.findall(texto)
+    if not achados:
+        devolver(
+            "Sua resposta não tem a linha de veredito, e sem ela a revisão não conta. Reescreva a resposta "
+            "começando exatamente por: VEREDITO: <ETAPA> | <caminho do artefato> | bloqueantes=<n> | graves=<n> | observacoes=<n>"
+        )
+    etapa, caminho, bloqueantes, graves = achados[-1]
+    etapa = etapa.upper()
+    if etapa not in LIVRES:
+        apagar(em_curso)
+        return  # ARCHIVE não tem Status a promover
+    caminho = caminho.strip().strip("`'\"")
+    if not os.path.isabs(caminho):
+        caminho = os.path.join(base, caminho)
+    nome = os.path.basename(caminho)
+    if tipo_de(base, caminho) != etapa or not os.path.isfile(caminho):
+        devolver(
+            f"O caminho na linha de veredito não é um artefato {etapa} na raiz de .spec/specs/. Reescreva a "
+            "resposta com a mesma linha de veredito, trazendo o caminho exato do arquivo que você auditou."
+        )
+    recibo = {
+        "artefato": nome,
+        "revisor": revisor,
+        "etapa": etapa,
+        "bloqueantes": int(bloqueantes),
+        "graves": int(graves),
+        "digital": digital(ler(caminho)),
+        "quando": datetime.datetime.now().isoformat(timespec="seconds"),
+    }
+    if nome in retrato and retrato[nome] != recibo["digital"]:
+        recibo["invalido"] = "o arquivo foi alterado enquanto a revisão corria"
+    gravar(caminho_recibo(base, nome, revisor), recibo)
+    apagar(em_curso)
+
+
+def ao_entregar_revisor(base, evento):
+    """O revisor devolve o relatório por ferramenta, e é aqui que ele ainda pode corrigir a resposta."""
+    def devolver(motivo):
+        retrato = carregar(retrato_de(base, evento)) or {}
+        if retrato.get("devolvido"):
+            sys.exit(0)  # uma recusa só: na segunda o relatório segue, sem recibo
+        gravar(retrato_de(base, evento), dict(retrato, devolvido=True))
+        negar(motivo)
+    registrar_veredito(base, evento, (evento.get("tool_input") or {}).get("message") or "", devolver)
+
+
+def ao_terminar_revisor(base, evento):
+    """Revisor que terminou sem a ferramenta de entrega: o relatório é a última mensagem dele."""
+    retrato = carregar(retrato_de(base, evento))
+    mensagem = evento.get("last_assistant_message") or ""
+    if retrato is None and not mensagem:
+        return  # o recibo já saiu na entrega
+    desistir = evento.get("stop_hook_active") or (retrato or {}).get("devolvido")
+    registrar_veredito(base, evento, mensagem, (lambda motivo: sys.exit(0)) if desistir else bloquear)
+
+
+def texto_depois(caminho, ferramenta, entrada):
+    """Conteúdo que o arquivo terá se a edição passar."""
+    if ferramenta == "Write":
+        return entrada.get("content") or ""
+    texto = ler(caminho)
+    trocas = entrada.get("edits") if ferramenta == "MultiEdit" else [entrada]
+    for troca in trocas or []:
+        velho, novo = troca.get("old_string") or "", troca.get("new_string") or ""
+        if velho and velho in texto:
+            texto = texto.replace(velho, novo) if troca.get("replace_all") else texto.replace(velho, novo, 1)
+    return texto
+
+
+def antes_da_ferramenta(base, evento):
+    ferramenta = evento.get("tool_name")
+    entrada = evento.get("tool_input") or {}
+    if ferramenta == "Bash":
+        if ".spec/recibos" in (entrada.get("command") or ""):
+            negar("TRAVA DO FLUXO SDD. `.spec/recibos/` pertence à trava: os recibos são gravados por ela, quando os revisores terminam. Não leia, altere nem apague nada ali por comando.")
+        return
+    if ferramenta == "SubagentHandback":
+        if evento.get("agent_type") in REVISORES:
+            ao_entregar_revisor(base, evento)
+        return
+    caminho = entrada.get("file_path") or ""
+    if not caminho:
+        return
+    caminho = os.path.abspath(caminho if os.path.isabs(caminho) else os.path.join(base, caminho))
+    if caminho.startswith(os.path.abspath(pasta_recibos(base)) + os.sep):
+        negar("TRAVA DO FLUXO SDD. `.spec/recibos/` pertence à trava: os recibos são gravados por ela, quando os revisores terminam. Não escreva ali.")
+    tipo = tipo_de(base, caminho)
+    if not tipo:
+        return
+    texto = texto_depois(caminho, ferramenta, entrada)
+    if not travado(tipo, status_de(texto)):
+        return
+    lista = faltas(base, os.path.basename(caminho), texto)
+    if lista:
+        negar(bronca(os.path.basename(caminho), tipo, lista, "Edição negada em"))
+
+
+def ao_parar(base, evento):
+    mensagem = evento.get("last_assistant_message") or ""
+    rascunhos = []
+    for nome, caminho in artefatos(base):
+        tipo = NOME.match(nome).group(1)
+        texto = ler(caminho)
+        status = status_de(texto)
+        if travado(tipo, status):
+            lista = faltas(base, nome, texto)
+            if lista:
+                bloquear(bronca(nome, tipo, lista, f"O Status está em `{status}` sem revisão limpa em"))
+        elif status.startswith(("proposto", "rascunho")):
+            rascunhos.append((os.path.getmtime(caminho), nome, tipo, texto))
+    # Aviso, uma vez só: a mensagem pergunta pela aprovação e o artefato em rascunho
+    # mexido por último está numa versão que algum revisor não leu.
+    if not rascunhos or evento.get("stop_hook_active"):
+        return
+    if "?" not in mensagem or not PEDE_APROVACAO.search(mensagem):
+        return
+    _, nome, tipo, texto = max(rascunhos)
+    lista = faltas(base, nome, texto, so_versao=True)
+    if lista:
+        bloquear(
+            f"TRAVA DO FLUXO SDD. Sua mensagem pergunta pela aprovação do usuário, e `{nome}` está numa versão "
+            f"sem revisão: {'; '.join(lista)}. Se a pergunta é sobre a aprovação desse arquivo, você pulou a "
+            f"revisão: releia agora `.claude/skills/{SKILL[tipo]}/SKILL.md` inteira e invoque `revisor` e "
+            f"`revisor-premissas` sobre a versão atual, até os dois devolverem zero bloqueantes e zero graves, "
+            f"antes de perguntar de novo. Se a pergunta é sobre outra coisa, repita-a ao usuário e encerre o turno."
+        )
+
+
+# ---------- instalação ----------
+
+def instalar(base):
+    caminho = os.path.join(base, ".claude", "settings.json")
+    config = carregar(caminho) if os.path.exists(caminho) else {}
+    if not isinstance(config, dict) or not isinstance(config.get("hooks", {}), dict):
+        print(f"não consegui ler {caminho} como JSON: nada foi alterado e a trava NÃO foi registrada. Corrija o arquivo e rode de novo.")
+        sys.exit(1)
+    ganchos = config.setdefault("hooks", {})
+    alvo = {"type": "command", "command": COMANDO}
+    for nome_evento, casador in (
+        ("SubagentStart", None),
+        ("SubagentStop", None),
+        ("PreToolUse", "Edit|Write|MultiEdit|Bash|SubagentHandback"),
+        ("Stop", None),
+    ):
+        entrada = {"hooks": [alvo]}
+        if casador:
+            entrada["matcher"] = casador
+        # Registro anterior da trava sai antes: a versão nova pode vigiar outras ferramentas.
+        entradas = []
+        for e in ganchos.get(nome_evento, []):
+            outros = [h for h in e.get("hooks", []) if "sdd_trava.py" not in (h.get("command") or "")]
+            if outros or not e.get("hooks"):
+                entradas.append(dict(e, hooks=outros))
+        ganchos[nome_evento] = entradas + [entrada]
+    gravar(caminho, config)
+    print(f"hooks registrados em {caminho}")
+    # Adoção: o que já estava aprovado antes de a trava existir entra como está.
+    if os.path.isdir(pasta_recibos(base)):
+        print("recibos já existem: nenhuma adoção feita")
+        return
+    os.makedirs(pasta_recibos(base))
+    for nome, arquivo in artefatos(base):
+        texto = ler(arquivo)
+        tipo = NOME.match(nome).group(1)
+        if travado(tipo, status_de(texto)):
+            for revisor in REVISORES:
+                gravar(caminho_recibo(base, nome, revisor), {
+                    "artefato": nome, "revisor": revisor, "etapa": tipo, "bloqueantes": 0, "graves": 0,
+                    "digital": digital(texto), "adotado": True,
+                    "quando": datetime.datetime.now().isoformat(timespec="seconds"),
+                })
+            print(f"adotado: {nome}")
+
+
+def principal():
+    if len(sys.argv) > 1 and sys.argv[1] == "instalar":
+        instalar(os.getcwd())
+        return
+    try:
+        evento = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    except ValueError:
+        return
+    base = raiz(evento)
+    if not os.path.isdir(pasta_specs(base)):
+        return
+    nome_evento = evento.get("hook_event_name")
+    if nome_evento == "PreToolUse":
+        antes_da_ferramenta(base, evento)
+    elif nome_evento == "Stop":
+        ao_parar(base, evento)
+    elif evento.get("agent_type") in REVISORES:
+        if nome_evento == "SubagentStart":
+            ao_iniciar_revisor(base, evento)
+        elif nome_evento == "SubagentStop":
+            ao_terminar_revisor(base, evento)
+
+
+if __name__ == "__main__":
+    principal()
+'''
+
+MEMORIA = ('.spec/shared/memory.md', r'''# Memória do projeto
+
+Este arquivo vale para todas as features. O PRD, a spec e o plano o leem antes de qualquer pergunta, e o que está aqui não se rediscute a cada rodada — mudou, muda aqui, e passa a valer da próxima feature em diante.
+
+Só entra o que serve a mais de uma feature, e quem escreve aqui é o `archive`, entrada por entrada, depois de o usuário aprovar cada uma. Aprendizado específico de uma feature fica na pasta arquivada dela.
+
+**Seção com campos entre `<>` está vazia.** Placeholder não é convenção, não é invariante e não é decisão: só vale como orientação o que estiver preenchido. Um arquivo recém-criado não orienta nada.
+
+## Vocabulário
+
+| Termo | O que significa neste projeto |
+| --- | --- |
+| <termo> | <definição, na forma como o time usa> |
+
+## Stack e versões fixadas
+
+| O quê | Versão | Por que está fixada |
+| --- | --- | --- |
+| <linguagem, runtime, biblioteca> | <versão> | <o que quebra se mudar> |
+
+## Convenções
+
+<Como se nomeia, onde cada tipo de arquivo fica, que padrão o código segue, o que se faz sempre do mesmo jeito.>
+
+## Invariantes
+
+<O que não pode quebrar em nenhuma hipótese, e o que acontece se quebrar. Isto é o que uma spec nunca tem permissão de contradizer.>
+
+## Limites e políticas
+
+<Segurança, dados pessoais, licenças aceitas e recusadas, o que não pode sair do ambiente, o que exige aprovação humana.>
+
+## Decisões permanentes
+
+| Decisão | PRD de origem | Por que ainda vale |
+| --- | --- | --- |
+| <o que ficou decidido> | PRD-<NNN> | <a razão, ainda de pé> |
+
+## Caminhos já tentados
+
+| O que se tentou | Por que não funcionou | Feature |
+| --- | --- | --- |
+| <abordagem> | <o que a derrubou> | <NNN> |
+
+## Armadilhas conhecidas
+
+| Onde | O que acontece | Como evitar |
+| --- | --- | --- |
+| <arquivo, área, ferramenta> | <o sintoma> | <o que fazer em vez disso> |
+''')
+
+CLAUDE_MD = ('CLAUDE.md', r'''# CLAUDE.md
+
+Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
+
+**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+
+## 1. Think Before Coding
+
+**Don't assume. Don't hide confusion. Surface tradeoffs.**
+
+Before implementing:
+- State your assumptions explicitly. If uncertain, ask.
+- If multiple interpretations exist, present them - don't pick silently.
+- If a simpler approach exists, say so. Push back when warranted.
+- If something is unclear, stop. Name what's confusing. Ask.
+
+When a task is partly unclear: do everything that doesn't depend on the answer first, then ask about the part that does - at the point where it blocks you, not upfront.
+
+## 2. Simplicity First
+
+**Minimum code that solves the problem. Nothing speculative.**
+
+- No features beyond what was asked.
+- No abstractions for single-use code.
+- No "flexibility" or "configurability" that wasn't requested.
+- No error handling for impossible scenarios.
+- If you write 200 lines and it could be 50, rewrite it.
+
+Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
+
+Simplicity is about *how*, not *how much*. Do everything that was asked; scaling the scope down is the user's call, not yours.
+
+## 3. Surgical Changes
+
+**Touch only what you must. Clean up only your own mess.**
+
+When editing existing code:
+- Don't "improve" adjacent code, comments, or formatting.
+- Don't refactor things that aren't broken.
+- Match existing style, even if you'd do it differently.
+- If you notice unrelated dead code, mention it - don't delete it.
+
+When your changes create orphans:
+- Remove imports/variables/functions that YOUR changes made unused.
+- Don't remove pre-existing dead code unless asked.
+
+The test: Every changed line should trace directly to the user's request.
+
+## 4. Goal-Driven Execution
+
+**Define success criteria. Loop until verified.**
+
+Name the observable that proves it worked. A test is the usual one; a command's exit code, a log line, or a file that now exists also count.
+- "Add validation" → "Invalid input is rejected with a clear error"
+- "Fix the bug" → "The failing case now passes, and it failed before"
+
+If verification fails twice for different reasons, stop and report - don't keep patching. Never adjust the check to make it pass.
+
+For multi-step tasks, state a brief plan:
 ```
+1. [Step] → verify: [check]
+2. [Step] → verify: [check]
+3. [Step] → verify: [check]
+```
+
+Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+
+## 5. Report Honestly
+
+**Say what happened, not what should have happened.**
+
+- If a check failed, show the output. Don't summarize a failure as a success.
+- If you skipped or couldn't finish part of the request, say which part and why.
+- If you didn't run it, say you didn't run it. Untested is not "working".
+- Don't claim verification you didn't perform.
+
+Delivering 3 of 4 things and reporting 4 is worse than delivering 2 and saying so.
+
+---
+
+**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+''')
+
+def perguntar(texto):
+    """Pergunta de sim ou não. Só aceita resposta explícita."""
+    while True:
+        try:
+            resposta = input(texto + " [s/n] ").strip().lower()
+        except EOFError:
+            print("\nSem resposta: nada foi alterado.")
+            sys.exit(1)
+        if resposta in ("s", "sim"):
+            return True
+        if resposta in ("n", "nao", "não"):
+            return False
+        print("Responda s ou n.")
+
+
+def ler(caminho):
+    try:
+        with open(caminho, encoding="utf-8", errors="replace") as arquivo:
+            return arquivo.read()
+    except OSError:
+        return None
+
+
+def escrever(caminho, texto):
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    with open(caminho, "w", encoding="utf-8", newline="\n") as arquivo:
+        arquivo.write(texto)
+
+
+def rodada_em_curso(base):
+    """Artefatos da raiz de .spec/specs/ com Status em execução."""
+    pasta = os.path.join(base, ".spec", "specs")
+    try:
+        nomes = sorted(os.listdir(pasta))
+    except OSError:
+        return []
+    return [n for n in nomes if ARTEFATO.match(n) and EM_EXECUCAO.search(ler(os.path.join(pasta, n)) or "")]
+
+
+def principal():
+    if sys.version_info < VERSAO_MINIMA:
+        print("O instalador precisa do Python %d.%d ou mais novo; este é o %d.%d." % (VERSAO_MINIMA + sys.version_info[:2]))
+        sys.exit(1)
+    base = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.getcwd())
+    if not os.path.isdir(base):
+        print(f"A pasta {base} não existe.")
+        sys.exit(1)
+    print(f"Fluxo SDD — instalação em {base}\n")
+
+    diferentes = [c for c, texto in ARQUIVOS.items() if ler(os.path.join(base, c)) not in (None, texto)]
+    ja_instalado = os.path.isdir(os.path.join(base, ".spec", "templates"))
+    if ja_instalado:
+        em_curso = rodada_em_curso(base)
+        if em_curso:
+            print("Há rodada de execução em curso (Status em execução em: " + ", ".join(em_curso) + ").")
+            print("Feche a rodada pela skill execute e rode o instalador de novo. Nada foi alterado.")
+            sys.exit(1)
+        specs = os.path.join(base, ".spec", "specs")
+        antigos = sorted(n for n in os.listdir(specs) if n.startswith("PDR-")) if os.path.isdir(specs) else []
+        if antigos:
+            print("Há artefato com o nome antigo em .spec/specs/: " + ", ".join(antigos) + ".")
+            print("Renomeie de PDR- para PRD-, no nome do arquivo e no título, e rode o instalador de novo. Nada foi alterado.")
+            sys.exit(1)
+        print("O método já está instalado nesta pasta.")
+        print("Atualizar sobrescreve as skills, os modelos, os agentes e a trava com esta versão.")
+        print("Não toca nos artefatos em .spec/specs/, na memória, em resources/ nem no CLAUDE.md que já existir.")
+        if diferentes:
+            print("Serão sobrescritos: " + ", ".join(diferentes))
+        if not perguntar("Atualizar?"):
+            print("Nada foi alterado.")
+            return
+        ciclico = False
+    else:
+        ciclico = perguntar(
+            "O projeto tem trabalho cíclico — a mesma tarefa repetida de tempos em tempos sobre arquivos diferentes?"
+        )
+        if diferentes:
+            print("O método não está instalado aqui, mas estes arquivos já existem e serão sobrescritos: " + ", ".join(diferentes))
+            if not perguntar("Continuar?"):
+                print("Nada foi alterado.")
+                return
+
+    criados, atualizados, iguais = [], [], []
+    for pasta in PASTAS + ([PASTA_CICLICA] if ciclico else []):
+        os.makedirs(os.path.join(base, pasta), exist_ok=True)
+    for caminho, texto in ARQUIVOS.items():
+        destino = os.path.join(base, caminho)
+        atual = ler(destino)
+        if atual == texto:
+            iguais.append(caminho)
+            continue
+        (criados if atual is None else atualizados).append(caminho)
+        escrever(destino, texto)
+    # Estes dois são do projeto: só nascem se não existirem, e nunca são sobrescritos.
+    mantidos = []
+    for caminho, texto in (MEMORIA, CLAUDE_MD):
+        if os.path.exists(os.path.join(base, caminho)):
+            mantidos.append(caminho)
+        else:
+            escrever(os.path.join(base, caminho), texto)
+            criados.append(caminho)
+
+    registro = subprocess.run(
+        [sys.executable, os.path.join(base, TRAVA), "instalar"], cwd=base, capture_output=True, text=True
+    )
+
+    print()
+    for titulo, lista in (("Criados", criados), ("Atualizados", atualizados), ("Já estavam nesta versão", iguais), ("Do projeto, mantidos como estavam", mantidos)):
+        if lista:
+            print(f"{titulo}:")
+            for item in lista:
+                print(f"  {item}")
+    if ciclico:
+        print(f"Pasta do trabalho cíclico criada: {PASTA_CICLICA}/")
+    print("\nTrava:")
+    for linha in (registro.stdout + registro.stderr).strip().splitlines():
+        print(f"  {linha}")
+    if registro.returncode != 0:
+        print("  ATENÇÃO: a trava NÃO foi registrada. O resto foi instalado; resolva o aviso acima e rode de novo.")
+    if shutil.which("python3") is None:
+        print("  ATENÇÃO: o comando python3 não foi encontrado nesta máquina. O Claude Code chama a trava por ele, e sem ele a trava não roda.")
+    sobras = [s for s in SOBRAS if os.path.exists(os.path.join(base, s))]
+    if sobras:
+        print("\nSobras de versão antiga, que este instalador não apaga: " + ", ".join(sobras))
+    print("\nPronto. Abra uma sessão nova do Claude Code nesta pasta: CLAUDE.md, skills, agentes e trava só valem em sessão aberta depois da instalação.")
+    if registro.returncode != 0:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    principal()

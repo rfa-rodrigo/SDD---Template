@@ -1,0 +1,2 @@
+# O instalador (instalar.py) e a trava (.claude/hooks/sdd_trava.py) usam só a biblioteca padrão do Python.
+# Python 3.8 ou mais novo. Nenhum pacote a instalar.

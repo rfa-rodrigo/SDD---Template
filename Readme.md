@@ -4,42 +4,50 @@ Spec-driven development in six stages: **prd → spec → plan → tasks → exe
 
 ## Installation
 
-Before opening the session, put `CLAUDE.md` at the root of the project — it holds the behavioral guidelines that apply to every session. It is loaded when the session opens, and only then: a file added later does not enter a session that is already running.
-
-With it in place, put `SETUP-SDD.md` at the root, open the session and say:
+Run the installer. From inside the project folder, or from anywhere, giving the folder:
 
 ```
-Read SETUP-SDD.md at the root of this project and execute it from start to finish, following its execution rules.
+python3 instalar.py
+python3 instalar.py /path/to/project
 ```
 
-Nothing is overwritten. When it finishes, the agent reports what it created and what it skipped — and nothing else.
+The first thing it does is ask whether the project has cyclic work. Then it creates the folders, writes the skills, the templates, the agents, the lock, the project memory and `CLAUDE.md`, registers the lock in `.claude/settings.json` and reports what it created. No agent takes part in the installation. When it finishes, open a new Claude Code session in the folder: `CLAUDE.md`, skills, agents and lock only take effect in a session opened after the installation.
 
-The setup installs nothing, needs no network and depends on no third-party tool. It creates folders and writes files, and it skips whatever already exists instead of overwriting it.
+`CLAUDE.md` holds the behavioral guidelines that apply to every session. It is only created when the project does not have one yet: a `CLAUDE.md` that already exists at the root stays as it is.
 
-## What the setup delivers
+The installer needs Python 3.8 or newer and nothing beyond the standard library: it downloads nothing, needs no network and depends on no third-party tool. `requirements.txt` exists to record that, and lists no package. The lock is also a Python script: Claude Code calls it through the `python3` command, which must be available on the machine in every session. Installer and lock were tested on Linux; on Windows, they were not.
 
-A skill is a file: `.claude/skills/<name>/SKILL.md`, with `name` and `description` in the header and the instructions in the body. Section 2.1 fixes that contract, and each subsection from 2.2 to 2.7 carries the literal `description` and the body of its skill. The agent copies — it does not draft, paraphrase or summarize.
+**Updating.** Run in a folder where the method is already in place, the installer lists what it will overwrite and asks whether to update. On a yes, it overwrites the skills, the templates, the agents and the lock with the version it carries — whatever was changed by hand in those files is lost — and creates what is missing. It does not touch the artifacts in `.spec/specs/`, the project memory, `resources/` or a `CLAUDE.md` that already exists. With an execution round in progress it refuses and changes nothing: close the round through the `execute` skill and run it again. It also refuses if there is an artifact in `.spec/specs/` with the old name, `PDR-`: rename it to `PRD-` and run it again.
+
+## What the installer delivers
+
+`instalar.py` is a single file and the single source of the method: the text of each skill, each template and each agent, the blank memory, `CLAUDE.md` and the code of the lock are embedded in it, and that is where they come from, identical in every installation. A skill is a file: `.claude/skills/<name>/SKILL.md`, with `name` and `description` in the header and the instructions in the body.
 
 The `description` is what decides when the skill fires, and all six state in writing that they fire only on explicit invocation by the user. That is the gate of the flow: a skill that fires because the subject came up starts interviewing, planning or executing without anyone having asked. That is why the text comes ready-made instead of being drafted at each installation.
 
 ```
 project/
+├── CLAUDE.md            the behavioral guidelines, read in every session
 ├── .claude/
 │   ├── skills/          prd, spec, plan, tasks, execute, archive
-│   └── agents/
-│       ├── revisor.md   audits artifacts, read-only, never fixes
-│       └── executor.md  runs one task at a time, the only one that writes code
+│   ├── agents/
+│   │   ├── revisor.md            audits the adequacy of the content, read-only
+│   │   ├── revisor-premissas.md  checks the premises of the earlier stages, read-only
+│   │   └── executor.md           runs one task at a time, the only one that writes code
+│   └── hooks/
+│       └── sdd_trava.py          the lock: denies promotion without a clean review
 ├── .spec/
 │   ├── specs/           the artifacts of the feature in progress
 │   │   └── archive/     one folder per finished feature
 │   ├── templates/       prd, spec, plan, tasks, exec
+│   ├── recibos/         the record of each review, written by the lock
 │   └── shared/
 │       └── memory.md      what carries across features
 └── resources/           the root of the code
     └── archive/         only in a project with cyclic work
 ```
 
-During installation the setup asks whether the project has cyclic work: the same task repeated from time to time over different files. If it does, it creates `resources/archive/`, where the files of the cycles already done are kept: when a cycle ends, you move that cycle's files there, and `resources/` is ready for the next one. The one who moves them is always you — no skill of the flow moves or archives anything there. In a project without cyclic work, `resources/` is fixed and the folder does not exist. Not to be confused with `.spec/specs/archive/`, which keeps the artifacts of the features.
+During installation, the first question is whether the project has cyclic work: the same task repeated from time to time over different files. If it does, the installer creates `resources/archive/`, where the files of the cycles already done are kept: when a cycle ends, you move that cycle's files there, and `resources/` is ready for the next one. The one who moves them is always you — no skill of the flow moves or archives anything there. In a project without cyclic work, `resources/` is fixed and the folder does not exist. Updating does not repeat the question: if the project came to have cyclic work, create the folder by hand. Not to be confused with `.spec/specs/archive/`, which keeps the artifacts of the features.
 
 ## The flow
 
@@ -90,15 +98,15 @@ A task that stops goes back to the documentation, not to you. If whoever execute
 
 At the end comes a report and, if anything is left pending, a single batch: what happened, what changes in the delivery and the recommendation, in plain language, with the option of following all the recommendations. A question whose answer does not change the delivery is not asked.
 
-## The reviewer
+## The reviewers
 
-A subagent (`revisor`) with `tools: Read, Grep, Glob` that reads the artifact and the template, looks for defects in a **closed list** and reports by severity. It never fixes, never judges the merit of the decision, never comments on style, and it may — it should — answer `Nenhum defeito encontrado.` (no defect found).
+There are two subagents, both with `tools: Read, Grep, Glob`. The `revisor` checks the adequacy of the content: it reads the artifact and the template, looks for defects in a **closed list** and opens the sources the artifact cites, to see whether what is stated matches them. The `revisor-premissas` (premise reviewer) checks whether the artifact respects what was established before it. Both report by severity, never fix, never judge the merit of the decision, never comment on style, and they may — they should — answer `Nenhum defeito encontrado.` (no defect found).
 
 The closed list is the point. A loose reviewer, with the mission of "seeing whether it can be improved", always finds something, because improvement is unlimited; the feedback becomes generic noise and around the third use you learn to ignore it. Each stage has its own list, with each defect named and the severity marked item by item: PRD with 8 items, SPEC with 14, PLAN with 15, TASKS with 22, EXEC with 20, ARCHIVE with 9. A stage that is not on the list it refuses instead of improvising a criterion.
 
 And it works because it is blind: whoever wrote the artifact had the whole conversation in context, and for that reason cannot see what is missing. The reviewer does not receive the conversation, only the files — which is the condition of whoever will read it a year from now.
 
-**The review is a loop, and it only ends clean.** The skill fixes the blocking and serious findings and calls the reviewer again, in a fresh invocation, until it returns zero of both. There is no maximum number of rounds, and before that nothing is delivered: the skill does not ask for your review and does not promote the `Status`, because there is no point in presenting to the author an artifact that is known to be defective.
+**The review is a loop, and it only ends clean.** The skill fixes the blocking and serious findings and calls both reviewers again, in fresh invocations, until both return zero blocking and zero serious findings on the same version of the file. There is no maximum number of rounds, and before that nothing is delivered: the skill does not ask for your review and does not promote the `Status`, because there is no point in presenting to the author an artifact that is known to be defective. In the archiving the loop is the same, only with `revisor`.
 
 What the skill cannot fix on its own reaches you as a question or as a block, never as an artifact with a defect inside. There are up to three cases: a finding that depends on an answer from you; a finding that came back after being fixed; and a finding that originates in the source artifact — that one blocks the stage until the source is fixed, because the skill does not edit an artifact that has already been approved.
 
@@ -106,7 +114,13 @@ In the execution, the reviewer audits the log, not the run: a log that records a
 
 Severity belongs to the item, not to the reviewer: each item on the list carries its own, so that zero blocking and zero serious is the same criterion in every round. An observation stays outside the loop: it reaches you, and you decide.
 
-**Deviation from the original proposal.** Each audit checks the artifact against its immediate predecessor, and it is from stage to stage that the feature turns into something else without anyone having decided so. That is why, in the plan, in the tasks and in the execution, the reviewer also reads the PRD and the spec, and reports as blocking whatever contradicts the Decision, the Scope or the Out of scope of the PRD, or a premise in the "Viabilidade verificada" (verified feasibility) table — unless the artifact itself records the deviation. In the execution, recording is not enough: a deviation the documentation does not say how to fix becomes a pending item and waits for your answer.
+**The premises.** It is from stage to stage that the feature turns into something else without anyone having decided so. That is why the `revisor-premissas` checks each artifact against everything that came before it: the PRD against the original request, kept in the PRD itself in your own words; the spec against the PRD; the plan against the PRD and the spec; the tasks against the PRD, the spec and the plan; and the execution log against all four. It reports a premise that is contradicted, not covered or weakened, an addition nobody asked for, and an invasion of what was left out of scope — unless the artifact itself records the deviation. In the execution, recording is not enough: a deviation the documentation does not say how to fix becomes a pending item and waits for your answer. A case nobody reproduced, and a limit no program could overcome, are noted in the log and do not become a question.
+
+## The lock
+
+Instructions get forgotten: a long session loses the text of the skill, and the artifact ends up approved in a version no reviewer has read. That is why the review does not depend only on the agent obeying. The lock is a script that Claude Code calls on its own, through project hooks, and that the agent has no way of skipping.
+
+When a reviewer finishes, the lock writes a receipt with the verdict and the fingerprint of the version it read. When the agent tries to promote the `Status` of an artifact, the lock checks: without a receipt of zero blocking and zero serious findings from both reviewers for the exact content of the file, the edit is denied. Only what changes at approval and during execution is left out of that check: `Status`, `Aprovado por`, the boxes and the Progress line. And if the agent tries to end the turn with an artifact promoted without a clean review, it hands the turn back to the agent, saying what was missing and telling it to reread the skill. It also warns, once, when the agent asks for your approval and the artifact it is working on has changed since the last review; that warning is a reinforcement, and the guarantee remains the denied promotion.
 
 ## The gates
 
@@ -126,7 +140,7 @@ At archiving, `archive` rereads what the feature taught and proposes what goes u
 
 ## Archiving
 
-`archive` does not touch `resources/`. It checks the closing gate — log `concluída`, artifacts approved, every box checked, no pending item open —, **moves** the feature's artifacts from the root of `.spec/specs/` to `.spec/specs/archive/<NNN>-<slug>/`, writes there the README with the feature's memory, and proposes what goes up from it to the project's memory. It deletes nothing.
+`archive` does not touch `resources/`. It checks the closing gate — log `concluída`, artifacts approved, every box checked, except that of a task you accepted as not done, and no pending item open —, **moves** the feature's artifacts from the root of `.spec/specs/` to `.spec/specs/archive/<NNN>-<slug>/`, writes there the README with the feature's memory, and proposes what goes up from it to the project's memory. It deletes nothing.
 
 An abandoned feature is also archived, with fewer artifacts than the five, as long as the README of the folder records why it was abandoned and which stages never existed. Abandonment with a trail is legitimate; silent abandonment is not.
 

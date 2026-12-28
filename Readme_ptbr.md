@@ -4,42 +4,50 @@ Spec-driven development em seis estágios: **prd → spec → plan → tasks →
 
 ## Instalação
 
-Antes de abrir a sessão, coloque o `CLAUDE.md` na raiz do projeto — são as diretrizes de comportamento que valem para todas as sessões. Ele é carregado na abertura, e só na abertura: arquivo posto depois não entra na sessão que já está rodando.
-
-Com ele no lugar, coloque o `SETUP-SDD.md` na raiz, abra a sessão e diga:
+Rode o instalador. De dentro da pasta do projeto, ou de qualquer lugar, informando a pasta:
 
 ```
-Leia o SETUP-SDD.md na raiz deste projeto e execute-o do início ao fim, seguindo as regras de execução dele.
+python3 instalar.py
+python3 instalar.py /caminho/do/projeto
 ```
 
-Nada é sobrescrito. Ao terminar, o agente relata o que criou e o que pulou — e nada além disso.
+A primeira coisa que ele faz é perguntar se o projeto tem trabalho cíclico. Depois cria as pastas, escreve as skills, os modelos, os agentes, a trava, a memória do projeto e o `CLAUDE.md`, registra a trava em `.claude/settings.json` e relata o que criou. Nenhum agente participa da instalação. Ao terminar, abra uma sessão nova do Claude Code na pasta: `CLAUDE.md`, skills, agentes e trava só valem em sessão aberta depois da instalação.
 
-O setup não instala nada, não pede rede e não depende de ferramenta de terceiro. Ele cria pastas e escreve arquivos, e pula o que já existir em vez de sobrescrever.
+O `CLAUDE.md` traz as diretrizes de comportamento que valem para todas as sessões. Ele só é criado quando o projeto ainda não tem um: `CLAUDE.md` que já existe na raiz fica como está.
 
-## O que o setup entrega
+O instalador precisa do Python 3.8 ou mais novo e de nada além da biblioteca padrão: não baixa nada, não pede rede e não depende de ferramenta de terceiro. O `requirements.txt` existe para registrar isso, e não lista pacote nenhum. A trava também é um script em Python: o Claude Code a chama pelo comando `python3`, que precisa estar disponível na máquina em toda sessão. Instalador e trava foram testados em Linux; em Windows, não.
 
-Uma skill é um arquivo: `.claude/skills/<nome>/SKILL.md`, com `name` e `description` no cabeçalho e as instruções no corpo. A seção 2.1 fixa esse contrato, e cada subseção de 2.2 a 2.7 traz a `description` literal e o corpo da sua skill. O agente copia — não redige, não parafraseia, não resume.
+**Atualização.** Rodado numa pasta em que o método já está, o instalador lista o que vai sobrescrever e pergunta se é para atualizar. Com o sim, ele sobrescreve as skills, os modelos, os agentes e a trava com a versão que carrega — o que tiver sido alterado à mão nesses arquivos se perde — e cria o que faltar. Não toca nos artefatos em `.spec/specs/`, na memória do projeto, em `resources/` nem no `CLAUDE.md` que já existir. Com rodada de execução em curso ele se recusa e não altera nada: feche a rodada pela skill `execute` e rode de novo. Também se recusa se houver em `.spec/specs/` artefato com o nome antigo, `PDR-`: renomeie para `PRD-` e rode de novo.
+
+## O que o instalador entrega
+
+O `instalar.py` é um arquivo só e a fonte única do método: o texto de cada skill, de cada modelo e de cada agente, a memória em branco, o `CLAUDE.md` e o código da trava estão embutidos nele, e é dele que saem, iguais em toda instalação. Uma skill é um arquivo: `.claude/skills/<nome>/SKILL.md`, com `name` e `description` no cabeçalho e as instruções no corpo.
 
 A `description` é o que decide quando a skill dispara, e as seis dizem por escrito que só disparam por invocação explícita do usuário. É o portão do fluxo: skill que dispara porque o assunto surgiu começa a entrevistar, planejar ou executar sem ninguém ter pedido. Por isso o texto vem pronto, em vez de ser redigido a cada instalação.
 
 ```
 projeto/
+├── CLAUDE.md            as diretrizes de comportamento, lidas em toda sessão
 ├── .claude/
 │   ├── skills/          prd, spec, plan, tasks, execute, archive
-│   └── agents/
-│       ├── revisor.md   audita artefatos, só leitura, nunca corrige
-│       └── executor.md  executa uma tarefa por vez, único que escreve código
+│   ├── agents/
+│   │   ├── revisor.md            audita a adequação do conteúdo, só leitura
+│   │   ├── revisor-premissas.md  confere as premissas das etapas anteriores, só leitura
+│   │   └── executor.md           executa uma tarefa por vez, único que escreve código
+│   └── hooks/
+│       └── sdd_trava.py          a trava: nega promoção sem revisão limpa
 ├── .spec/
 │   ├── specs/           os artefatos da feature em andamento
 │   │   └── archive/     uma pasta por feature concluída
 │   ├── templates/       prd, spec, plan, tasks, exec
+│   ├── recibos/         o registro de cada revisão, escrito pela trava
 │   └── shared/
 │       └── memory.md      o que atravessa features
 └── resources/           a raiz do código
     └── archive/         só em projeto com trabalho cíclico
 ```
 
-Na instalação o setup pergunta se o projeto tem trabalho cíclico: a mesma tarefa repetida de tempos em tempos sobre arquivos diferentes. Se tiver, ele cria `resources/archive/`, onde ficam guardados os arquivos dos ciclos já feitos: terminado um ciclo, você move para lá os arquivos daquele ciclo, e `resources/` fica pronto para o próximo. Quem move é sempre você — nenhuma skill do fluxo move ou arquiva nada ali. Em projeto sem trabalho cíclico, `resources/` é fixo e a pasta não existe. Não confundir com `.spec/specs/archive/`, que guarda os artefatos das features.
+Na instalação, a primeira pergunta é se o projeto tem trabalho cíclico: a mesma tarefa repetida de tempos em tempos sobre arquivos diferentes. Se tiver, o instalador cria `resources/archive/`, onde ficam guardados os arquivos dos ciclos já feitos: terminado um ciclo, você move para lá os arquivos daquele ciclo, e `resources/` fica pronto para o próximo. Quem move é sempre você — nenhuma skill do fluxo move ou arquiva nada ali. Em projeto sem trabalho cíclico, `resources/` é fixo e a pasta não existe. A atualização não repete a pergunta: se o projeto passou a ter trabalho cíclico, crie a pasta à mão. Não confundir com `.spec/specs/archive/`, que guarda os artefatos das features.
 
 ## O fluxo
 
@@ -90,15 +98,15 @@ Tarefa que para volta para a documentação, não para você. Se quem executou e
 
 No fim vem um relatório e, se sobrou pendência, um lote só: o que houve, o que muda na entrega e a recomendação, em linguagem comum, com a opção de seguir todas as recomendações. Pergunta cuja resposta não muda a entrega não é feita.
 
-## O revisor
+## Os revisores
 
-Um subagente com `tools: Read, Grep, Glob` que lê o artefato e o modelo, procura defeitos numa **lista fechada** e reporta por severidade. Nunca corrige, nunca julga o mérito da decisão, nunca comenta estilo, e pode — deve — responder `Nenhum defeito encontrado.`
+São dois subagentes, ambos com `tools: Read, Grep, Glob`. O `revisor` confere a adequação do conteúdo: lê o artefato e o modelo, procura defeitos numa **lista fechada** e abre as fontes que o artefato cita, para ver se o que está afirmado bate com elas. O `revisor-premissas` confere se o artefato respeita o que foi estabelecido antes dele. Os dois reportam por severidade, nunca corrigem, nunca julgam o mérito da decisão, nunca comentam estilo, e podem — devem — responder `Nenhum defeito encontrado.`
 
 A lista fechada é o ponto. Um revisor solto, com a missão de "ver se dá para melhorar", sempre acha algo, porque melhoria é ilimitada; o retorno vira ruído genérico e por volta do terceiro uso você aprende a ignorá-lo. Cada etapa tem a sua lista, com cada defeito nomeado e a severidade marcada item por item: PRD com 8 itens, SPEC com 14, PLAN com 15, TASKS com 22, EXEC com 20, ARCHIVE com 9. Etapa que não estiver na lista, ele recusa em vez de improvisar critério.
 
 E ele serve porque é cego: quem escreveu o artefato tinha a conversa inteira no contexto, e por isso não enxerga o que falta. O revisor não recebe a conversa, só os arquivos — que é a condição de quem vai ler daqui a um ano.
 
-**A revisão é um laço, e só termina limpa.** A skill corrige os achados bloqueantes e graves e chama o revisor de novo, numa invocação nova, até ele devolver zero dos dois. Não há número máximo de voltas, e antes disso nada é entregue: a skill não pede a sua revisão nem promove o `Status`, porque não adianta apresentar ao autor um artefato que se sabe estar com defeito.
+**A revisão é um laço, e só termina limpa.** A skill corrige os achados bloqueantes e graves e chama os dois revisores de novo, em invocações novas, até ambos devolverem zero bloqueantes e zero graves sobre a mesma versão do arquivo. Não há número máximo de voltas, e antes disso nada é entregue: a skill não pede a sua revisão nem promove o `Status`, porque não adianta apresentar ao autor um artefato que se sabe estar com defeito. No arquivamento o laço é o mesmo, só com o `revisor`.
 
 O que a skill não corrige sozinha chega a você como pergunta ou como bloqueio, nunca como artefato com defeito dentro. São até três casos: achado que depende de resposta sua; achado que voltou depois de corrigido; e achado que nasce no artefato de origem — esse bloqueia a etapa até a origem ser consertada, porque artefato já aprovado a skill não edita.
 
@@ -106,7 +114,13 @@ Na execução, o revisor audita o log, não a rodada: log que registra uma falha
 
 A severidade é do item, não do revisor: cada item da lista traz a sua, para que zero bloqueantes e zero graves seja o mesmo critério em toda volta. Observação fica fora do laço: chega a você, que decide.
 
-**Desvio da proposta original.** Cada auditoria confere o artefato contra o antecessor imediato, e é de etapa em etapa que a feature vira outra coisa sem ninguém ter decidido. Por isso, no plano, nas tarefas e na execução, o revisor lê também o PRD e a spec, e acusa como bloqueante o que contraria a Decisão, o Escopo ou o Fora de escopo do PRD, ou uma premissa da tabela de Viabilidade verificada — a menos que o próprio artefato registre o desvio. Na execução, registrar não basta: o desvio que a documentação não diz como consertar vira pendência e espera a sua resposta.
+**As premissas.** É de etapa em etapa que a feature vira outra coisa sem ninguém ter decidido. Por isso o `revisor-premissas` confere cada artefato contra tudo o que veio antes: o PRD contra o pedido original, guardado no próprio PRD com as suas palavras; a spec contra o PRD; o plano contra o PRD e a spec; as tarefas contra o PRD, a spec e o plano; e o log da execução contra os quatro. Ele acusa premissa contrariada, sem cobertura ou enfraquecida, acréscimo que ninguém pediu e invasão do que ficou fora de escopo — a menos que o próprio artefato registre o desvio. Na execução, registrar não basta: o desvio que a documentação não diz como consertar vira pendência e espera a sua resposta. Já o caso que ninguém reproduziu, e o limite que programa nenhum venceria, ficam anotados no log e não viram pergunta.
+
+## A trava
+
+Instrução se esquece: sessão longa perde o texto da skill, e o artefato acaba aprovado numa versão que nenhum revisor leu. Por isso a revisão não depende só de o agente obedecer. A trava é um script que o Claude Code chama sozinho, por hooks do projeto, e que o agente não tem como pular.
+
+Quando um revisor termina, a trava grava um recibo com o veredito e a impressão digital da versão que ele leu. Quando o agente tenta promover o `Status` de um artefato, ela confere: sem recibo de zero bloqueantes e zero graves dos dois revisores para o conteúdo exato do arquivo, a edição é negada. Ficam fora dessa conta só o que muda na aprovação e na execução: `Status`, `Aprovado por`, as caixas e a linha de Progresso. E se o agente tentar encerrar o turno com artefato promovido sem revisão limpa, ela devolve o turno a ele, dizendo o que faltou e mandando reler a skill. Ela também avisa, uma vez, quando ele pergunta pela sua aprovação e o artefato em que está trabalhando mudou depois da última revisão; esse aviso é reforço, e a garantia continua sendo a promoção negada.
 
 ## Os portões
 
@@ -126,7 +140,7 @@ No arquivamento, o `archive` relê o que a feature ensinou e propõe o que sobe.
 
 ## O arquivamento
 
-O `archive` não toca em `resources/`. Ele confere o portão de fechamento — log `concluída`, artefatos aprovados, todas as caixas marcadas, nenhuma pendência aberta —, **move** os artefatos da feature da raiz de `.spec/specs/` para `.spec/specs/archive/<NNN>-<slug>/`, escreve ali o README com a memória da feature, e propõe o que dela sobe para a memória do projeto. Não apaga nada.
+O `archive` não toca em `resources/`. Ele confere o portão de fechamento — log `concluída`, artefatos aprovados, todas as caixas marcadas, salvo a de tarefa que você aceitou não feita, e nenhuma pendência aberta —, **move** os artefatos da feature da raiz de `.spec/specs/` para `.spec/specs/archive/<NNN>-<slug>/`, escreve ali o README com a memória da feature, e propõe o que dela sobe para a memória do projeto. Não apaga nada.
 
 Feature abandonada também se arquiva, com menos artefatos do que os cinco, desde que o README da pasta registre por que foi abandonada e que estágios nunca existiram. Abandono com rastro é legítimo; abandono silencioso não.
 
